@@ -1,0 +1,292 @@
+/* ==========================================================================
+   Meridian × Semanta — Design Tokens
+   One design for both sites: white ground, soft corners, navy ink, one blue.
+
+   Single source of truth. tokens.json is generated from this file
+   (node scripts/export-tokens.mjs). Do not hand-edit tokens.json.
+
+   Two layers:
+     1. Primitives — raw values. Never reference these in product code.
+     2. Semantic   — what product code uses (--ds-ink, --ds-accent, …).
+
+   Optional dark mode: <html data-theme="dark">
+   ========================================================================== */
+
+:root {
+  /* ---------- 1. Primitives ------------------------------------------------ */
+
+  /* Sand — warm neutrals that sit on the white page. */
+  --ds-white: #ffffff;
+  --ds-sand-50: #f7f5ee;    /* full-width band */
+  --ds-sand-100: #f4f3ee;   /* default card */
+  --ds-sand-200: #f1eee3;   /* warm card */
+  --ds-sand-300: #eae7db;   /* metric tile */
+  --ds-sand-400: #e9e1cd;   /* illustration ground */
+
+  /* Ink — a navy-tinted near-black, never #000. */
+  --ds-ink-900: #192a35;
+  --ds-ink-600: #52616b;    /* secondary text */
+  --ds-ink-500: #69737a;    /* placeholder, tertiary */
+  --ds-ink-400: #7a8790;    /* form borders (3.6:1 on surfaces) */
+  --ds-line-200: #d8dcd1;   /* hairline rule */
+  --ds-line-100: #e6e9ee;   /* chart track */
+
+  /* Cobalt — the one interactive / emphasis blue. */
+  --ds-cobalt-100: #e0e8ff;
+  --ds-cobalt-200: #c8d6ff;
+  --ds-cobalt-300: #7590dc;
+  --ds-cobalt-600: #164be2;
+  --ds-cobalt-700: #123db9;
+  --ds-cobalt-900: #102b77;
+
+  /* Sky — ambient blue for illustration, icons and photography. Never text. */
+  --ds-sky-50: #eef5fc;
+  --ds-sky-400: #447bd1;
+  --ds-sky-500: #2682ea;
+  --ds-sky-900: #0d2b55;
+
+  /* Red — errors only. */
+  --ds-red-50: #f8e8e1;
+  --ds-red-600: #a03222;
+  --ds-red-700: #8b291d;
+
+  /* Dark-mode neutrals (green-black). */
+  --ds-night-900: #111816;
+  --ds-night-800: #18231c;
+  --ds-night-700: #26332c;
+  --ds-night-600: #334138;
+  --ds-night-500: #48594d;
+  --ds-night-200: #aebbb3;
+  --ds-night-100: #e8eeea;
+
+  /* ---------- 2. Semantic: colour ------------------------------------------ */
+
+  /* Surfaces */
+  --ds-bg: var(--ds-white);                  /* page — always white */
+  --ds-surface: var(--ds-sand-100);          /* default card */
+  --ds-surface-warm: var(--ds-sand-200);     /* warm card */
+  --ds-surface-cool: var(--ds-sky-50);       /* cool card; alternate with warm */
+  --ds-surface-tile: var(--ds-sand-300);     /* metric tile */
+  --ds-surface-sunken: var(--ds-sand-50);    /* full-width band */
+  --ds-surface-raised: var(--ds-white);      /* card on a band, inputs */
+  --ds-surface-inverse: var(--ds-ink-900);   /* dark button, dark panel */
+  --ds-surface-accent: var(--ds-cobalt-600); /* blue panel */
+
+  /* Text */
+  --ds-ink: var(--ds-ink-900);               /* headings, primary text */
+  --ds-muted: var(--ds-ink-600);             /* body paragraphs, secondary */
+  --ds-subtle: var(--ds-ink-500);            /* placeholder; only on white */
+  --ds-on-inverse: var(--ds-white);
+  --ds-on-accent: var(--ds-white);
+  --ds-on-accent-muted: #e1e8ff;             /* paragraphs on a blue panel */
+  --ds-on-photo: var(--ds-white);
+
+  /* Lines */
+  --ds-rule: var(--ds-line-200);             /* dividers, card outlines */
+  --ds-rule-strong: var(--ds-ink-400);       /* input borders */
+  --ds-rule-on-accent: rgb(255 255 255 / 0.3);
+
+  /* Accent */
+  --ds-accent: var(--ds-cobalt-600);         /* links on hover, eyebrow, index, emphasis */
+  --ds-accent-hover: var(--ds-cobalt-700);
+  --ds-accent-soft: var(--ds-cobalt-100);
+  --ds-accent-ambient: var(--ds-sky-500);    /* icons ≥ 16px and illustration only */
+  --ds-accent-ambient-soft: rgb(38 130 234 / 0.07);
+  --ds-focus: var(--ds-cobalt-600);
+
+  /* Feedback */
+  --ds-danger: var(--ds-red-600);
+  --ds-danger-ink: var(--ds-red-700);
+  --ds-danger-soft: var(--ds-red-50);
+
+  /* Warning — needs review, sample data, risk. Product UI only; never on marketing pages. */
+  --ds-warning: #7a5200;
+  --ds-warning-soft: #f6ecd2;
+  --ds-warning-rule: #e6d3a3;
+
+  /* Selection */
+  --ds-selection-bg: var(--ds-cobalt-200);
+  --ds-selection-ink: var(--ds-cobalt-900);
+
+  /* Photography — shade that keeps white text legible on a landscape. */
+  --ds-photo-ground: var(--ds-sky-400);      /* shown while the photo loads */
+  --ds-illustration-ground: var(--ds-sand-400);
+  --ds-photo-shade: linear-gradient(90deg, rgb(9 37 73 / 0.44), transparent 90%),
+    linear-gradient(transparent 25%, rgb(6 44 70 / 0.33));
+
+  /* Data */
+  --ds-chart-track: var(--ds-line-100);
+  --ds-chart-base: #6d7887;                  /* "before" / comparison series */
+  --ds-chart-highlight: var(--ds-accent);    /* "after" / the series that matters */
+
+  /* ---------- 2. Semantic: typography -------------------------------------- */
+
+  --ds-font-sans: "Manrope", "PingFang SC", "Microsoft YaHei", -apple-system,
+    BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --ds-font-serif: "Instrument Serif", Georgia, serif;
+  --ds-font-mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+
+  /* Sizes — fluid for headings, fixed for text */
+  --ds-text-display: clamp(2.75rem, 5vw, 4.5rem);   /* 44–72  hero, page intro */
+  --ds-text-h1: clamp(2.25rem, 4vw, 3.5rem);        /* 36–56  detail pages */
+  --ds-text-h2: clamp(2.125rem, 3.4vw, 3rem);       /* 34–48  section heading */
+  --ds-text-h3: clamp(1.5rem, 2.2vw, 1.75rem);      /* 24–28  card / item heading */
+  --ds-text-title: 1.25rem;                         /* 20     FAQ question, small heading */
+  --ds-text-lead: 1.3125rem;                        /* 21     intro paragraph */
+  --ds-text-body: 1.125rem;                         /* 18     reading text */
+  --ds-text-ui: 1rem;                               /* 16     buttons, nav, cards, forms */
+  --ds-text-caption: 0.875rem;                      /* 14     notes, provenance, eyebrow */
+  --ds-text-micro: 0.75rem;                         /* 12     floor; chart labels only */
+  --ds-text-stat: clamp(2rem, 3.5vw, 3.125rem);     /* 32–50  headline numbers */
+
+  /* Line height */
+  --ds-leading-display: 1.06;
+  --ds-leading-heading: 1.16;
+  --ds-leading-h3: 1.25;
+  --ds-leading-ui: 1.5;
+  --ds-leading-body: 1.7;
+  --ds-leading-cjk-heading: 1.32;
+
+  /* Letter spacing */
+  --ds-tracking-display: -0.055em;
+  --ds-tracking-heading: -0.045em;
+  --ds-tracking-h3: -0.035em;
+  --ds-tracking-title: -0.02em;
+  --ds-tracking-serif: -0.025em;
+  --ds-tracking-eyebrow: 0.09em;
+  --ds-tracking-cjk-heading: -0.02em;
+
+  /* Weights */
+  --ds-weight-regular: 400;
+  --ds-weight-medium: 500;
+  --ds-weight-semibold: 600;
+  --ds-weight-bold: 700;
+  --ds-weight-heading: 500;
+
+  /* ---------- 2. Semantic: space & layout ---------------------------------- */
+
+  /* 4px grid. Step n = n × 4px, same as Tailwind's spacing scale. */
+  --ds-space-1: 0.25rem;   /* 4 */
+  --ds-space-2: 0.5rem;    /* 8 */
+  --ds-space-3: 0.75rem;   /* 12 */
+  --ds-space-4: 1rem;      /* 16 */
+  --ds-space-5: 1.25rem;   /* 20 */
+  --ds-space-6: 1.5rem;    /* 24 */
+  --ds-space-8: 2rem;      /* 32 */
+  --ds-space-10: 2.5rem;   /* 40 */
+  --ds-space-12: 3rem;     /* 48 */
+  --ds-space-16: 4rem;     /* 64 */
+  --ds-space-20: 5rem;     /* 80 */
+  --ds-space-26: 6.5rem;   /* 104 */
+
+  --ds-container: 80rem;                              /* 1280 */
+  --ds-gutter: clamp(1.25rem, 4.5vw, 4.5rem);         /* 20–72 each side */
+  --ds-section-y: clamp(4rem, 8vw, 6.5rem);           /* 64–104 */
+  --ds-band-y: clamp(3.5rem, 6vw, 5rem);              /* 56–80, tinted bands */
+  --ds-grid-gap: 1.5rem;                              /* 24 */
+  --ds-split-gap: clamp(2rem, 7vw, 6.25rem);          /* 32–100, two-column sections */
+  --ds-card-pad: clamp(1.5rem, 2.6vw, 2rem);          /* 24–32 */
+  --ds-measure: 65ch;
+  --ds-header-h: 4.5rem;                              /* 72 */
+  --ds-control-h: 2.75rem;                            /* 44 minimum touch target */
+  --ds-control-h-lg: 3.5rem;                          /* 56 hero CTA */
+  --ds-input-h: 3.25rem;                              /* 52 */
+
+  /* Breakpoints (reference only — CSS vars cannot be used in @media).
+     sm 640 · md 768 · lg 1024 · xl 1280. Mobile-first, min-width. */
+  --ds-bp-sm: 40rem;
+  --ds-bp-md: 48rem;
+  --ds-bp-lg: 64rem;
+  --ds-bp-xl: 80rem;
+
+  /* ---------- 2. Semantic: shape, depth, motion ---------------------------- */
+
+  /* Soft corners, three steps. */
+  --ds-radius-control: 12px;  /* buttons, inputs, tags */
+  --ds-radius-panel: 16px;    /* alerts, small panels, nested media */
+  --ds-radius-card: 24px;     /* cards, figures */
+  --ds-radius-full: 999px;    /* icon chips, bar tracks, avatars */
+
+  --ds-border: 1px solid var(--ds-rule);
+  --ds-shadow-none: none;
+  --ds-shadow-hover: 0 10px 28px rgb(25 42 53 / 0.08); /* hover lift only; nothing rests on a shadow */
+
+  --ds-duration-fast: 180ms;   /* colour, background, border */
+  --ds-duration-base: 220ms;   /* transform on hover, accordion icon */
+  --ds-duration-page: 260ms;   /* route arrival */
+  --ds-duration-enter: 700ms;  /* first-paint rise-in, once */
+  --ds-ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --ds-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ds-enter-distance: 15px;
+  --ds-lift-distance: -2px;
+
+  --ds-focus-width: 2px;
+  --ds-focus-offset: 4px;
+  --ds-focus-offset-input: 2px;
+
+  /* ---------- Product UI density ---------------------------------------------
+     Dashboards and tools. Same colours, fonts and shapes; smaller type and
+     tighter controls. Marketing pages never use these.                       */
+  --ds-dense-text: 0.875rem;          /* 14  body, table cells, buttons */
+  --ds-dense-text-sm: 0.8125rem;      /* 13  secondary text, metadata */
+  --ds-dense-text-xs: 0.75rem;        /* 12  floor: labels, chips, table headers */
+  --ds-dense-title: 0.9375rem;        /* 15  card title */
+  --ds-dense-h1: 1.625rem;            /* 26  page title */
+  --ds-dense-stat: 2rem;              /* 32  KPI number */
+  --ds-dense-leading: 1.55;
+  --ds-dense-control-h: 2.25rem;      /* 36  buttons, inputs */
+  --ds-dense-control-h-sm: 1.875rem;  /* 30  small buttons, filter pills */
+  --ds-dense-radius-sm: 8px;          /* anything under 32px tall: chips, small buttons */
+  --ds-dense-card-pad: 1.25rem;       /* 20 */
+  --ds-dense-gap: 1rem;               /* 16  between cards */
+  --ds-dense-sidebar: 15rem;          /* 240 */
+
+  /* Emphasis voice: the italic serif phrase inside a display heading. */
+  --ds-emphasis-font: var(--ds-font-serif);
+  --ds-emphasis-style: italic;
+  --ds-emphasis-scale: 1.15;
+
+  color-scheme: light;
+}
+
+/* ---------- Theme: dark -----------------------------------------------------
+   Neutrals come from Meridian's live dark mode. The lifted blue and the
+   feedback colours are additions and have not shipped yet.                   */
+[data-theme="dark"] {
+  --ds-bg: var(--ds-night-900);
+  --ds-surface: var(--ds-night-800);
+  --ds-surface-warm: var(--ds-night-700);
+  --ds-surface-cool: #1b2a3a;
+  --ds-surface-tile: var(--ds-night-700);
+  --ds-surface-sunken: #1c2921;
+  --ds-surface-raised: var(--ds-night-900);
+  --ds-surface-inverse: var(--ds-night-100);
+  --ds-surface-accent: var(--ds-cobalt-600);
+
+  --ds-ink: var(--ds-night-100);
+  --ds-muted: var(--ds-night-200);
+  --ds-subtle: #8a9a91;
+  --ds-on-inverse: var(--ds-night-900);
+
+  --ds-rule: var(--ds-night-600);
+  --ds-rule-strong: #6f8377;
+
+  --ds-accent: #8fa8f0;                 /* cobalt lifted for dark ground, 7.7:1 */
+  --ds-accent-hover: #b3c5f7;
+  --ds-accent-soft: rgb(143 168 240 / 0.16);
+  --ds-focus: #8fa8f0;
+
+  --ds-danger: #ef9a8a;
+  --ds-danger-ink: #f6c3b8;
+  --ds-danger-soft: rgb(239 154 138 / 0.14);
+
+  --ds-warning: #e3c48c;
+  --ds-warning-soft: rgb(214 170 90 / 0.14);
+  --ds-warning-rule: rgb(214 170 90 / 0.3);
+
+  --ds-chart-track: var(--ds-night-600);
+  --ds-chart-base: #7f9086;
+
+  --ds-shadow-hover: 0 10px 28px rgb(0 0 0 / 0.35);
+  color-scheme: dark;
+}

@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Levacloud Gateway</title>
+    <link rel="icon" href="/brand.svg" />
+    <link rel="stylesheet" href="/meridian.css" />
+    <link rel="stylesheet" href="/gateway.css" />
+    <script defer src="/gateway.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <img src="/brand.svg" width="31" height="31" alt="" />Levacloud
+        <span>Gateway</span>
+      </div>
+      <a href="https://levacloud.cc/sub2api/">工作台 ↗</a>
+    </header>
+    <main>
+      <section class="hero">
+        <div class="hero-copy">
+          <span class="connection" id="service">正在连接本机网关</span>
+          <h1>Claude 网关</h1>
+          <code id="address"></code>
+        </div>
+        <img class="coast" src="/coast.webp" alt="" />
+      </section>
+      <div class="workspace">
+        <section class="quota-area" aria-labelledby="quota-title">
+          <div class="section-head">
+            <h2 id="quota-title">额度概览</h2>
+            <button class="text" id="refresh" disabled>刷新额度</button>
+          </div>
+          <p id="freshness" class="muted" role="status">
+            绑定 Key 后显示供应商返回的额度。
+          </p>
+          <div id="quota-list"></div>
+          <div id="details" class="details"></div>
+        </section>
+        <aside>
+          <section class="card">
+            <div class="section-head">
+              <h2>供应商密钥</h2>
+              <span id="bound" class="tag">未绑定</span>
+            </div>
+            <form id="key-form">
+              <label for="key">Levacloud API Key</label
+              ><input
+                id="key"
+                type="password"
+                spellcheck="false"
+                autocomplete="off"
+                placeholder="输入你的 API Key"
+                required
+              />
+              <div class="actions">
+                <button id="save" class="primary">验证并绑定</button
+                ><button type="button" id="remove" class="text" hidden>
+                  移除 Key
+                </button>
+              </div>
+              <button id="import" type="button" class="text" hidden>
+                沿用原 Magpie 的 Levacloud Key
+              </button>
+            </form>
+            <p id="key-msg" class="hint" role="status">
+              密钥保存在本机，仅发送至 Levacloud。
+            </p>
+          </section>
+          <section class="card clients">
+            <h2>客户端接入</h2>
+            <div class="client">
+              <strong>Claude Desktop</strong>
+              <p>在专属配置中打开桌面客户端。</p>
+              <button id="desktop" disabled>打开 Desktop ↗</button>
+            </div>
+            <div class="client">
+              <strong>Claude Code CLI</strong>
+              <p>在项目终端运行</p>
+              <div class="command">
+                <code>levacloud claude</code
+                ><button class="text" id="copy" aria-label="复制 CLI 命令">
+                  复制
+                </button>
+              </div>
+            </div>
+            <p class="hint" id="client-msg" aria-live="polite"></p>
+          </section>
+        </aside>
+      </div>
+    </main>
+  </body>
+</html>
