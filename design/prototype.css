@@ -111,7 +111,7 @@ svg {
 .anchor {
   position: relative;
   width: min(calc(100% - 16px), var(--panel-width));
-  margin: 9px clamp(8px, 9vw, 180px) 0 auto;
+  margin: clamp(18px, 5vh, 58px) auto 0;
 }
 #panel {
   position: relative;
@@ -123,18 +123,6 @@ svg {
     0 12px 34px rgb(0 0 0 / 22%),
     0 2px 5px rgb(0 0 0 / 12%);
   padding: 10px 12px 0;
-}
-#panel::before {
-  content: "";
-  position: absolute;
-  right: 32px;
-  top: -6px;
-  width: 11px;
-  height: 11px;
-  background: var(--panel);
-  transform: rotate(45deg);
-  border-left: var(--border);
-  border-top: var(--border);
 }
 header,
 .wordmark,
@@ -497,8 +485,7 @@ code {
     monospace;
 }
 @media (max-width: 500px) {
-  .menu-tray,
-  .anchor {
+  .menu-tray {
     margin-right: 8px;
   }
   .menu-tray {
@@ -506,7 +493,7 @@ code {
   }
 }
 html[data-native] .menu-bar,
-html[data-native] #panel::before {
+html[data-native] #panel > header {
   display: none;
 }
 html[data-native],
@@ -641,4 +628,21 @@ html[data-native] #panel {
 :root[data-theme="dark"] .pigeon-mark,
 #menu-item .pigeon-mark {
   filter: brightness(0) invert(95%);
+}
+
+/* Desktop preview of the real AppKit title bar. Keep controls clickable. */
+html:not([data-native]) #panel > header {
+  cursor: grab;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: none;
+}
+html:not([data-native]) #panel > header:active {
+  cursor: grabbing;
+}
+html[data-native] #binding {
+  border-top: 0;
+}
+html[data-native] #panel {
+  padding-top: 12px;
 }

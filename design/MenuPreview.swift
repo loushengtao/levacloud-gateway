@@ -2,11 +2,11 @@ import AppKit
 import WebKit
 
 // This bundle reads only its packaged demo. It has no connection to the gateway.
-final class Preview: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMessageHandler {
-    private let popover = NSPopover()
+final class Preview: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMessageHandler {
+    private var mainPanel: PigeonMainWindow!
     private var statusItem: NSStatusItem!
     private let preferredHeight: CGFloat = 495
-    private let width: CGFloat = 416
+    private let width: CGFloat = 440
     private var settingsWindow: NSWindow?
     private let settingsPreference = "pigeon-preview-preferences-v1"
     private let preference = "preview-bound-key-v1"
@@ -29,13 +29,9 @@ final class Preview: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScrip
         button.action = #selector(toggle)
         button.sendAction(on: [.leftMouseUp, .rightMouseUp])
 
-        let controller = NSViewController()
         let view = webView(size: NSSize(width: width, height: preferredHeight), settings: false)
-        controller.view = view
-        popover.contentViewController = controller
-        popover.behavior = .transient
-        popover.delegate = self
-        popover.contentSize = NSSize(width: width, height: preferredHeight)
+        mainPanel = PigeonMainWindow(content: view, settingsTarget: self, action: #selector(showSettings))
+        mainPanel.delegate = self
         showPanel()
     }
 
@@ -89,7 +85,6 @@ final class Preview: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScrip
             window.center()
             settingsWindow = window
         }
-        popover.performClose(nil)
         NSApp.activate(ignoringOtherApps: true)
         settingsWindow?.makeKeyAndOrderFront(nil)
     }
@@ -110,24 +105,37 @@ final class Preview: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScrip
         edit.addItem(withTitle: "复制", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
         edit.addItem(withTitle: "粘贴", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
         edit.addItem(withTitle: "全选", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        let windowMenu = NSMenu(title: "窗口")
+        bar.addItem(withTitle: "窗口", action: nil, keyEquivalent: "").submenu = windowMenu
+        windowMenu.addItem(withTitle: "显示 Pigeon", action: #selector(showPanel), keyEquivalent: "").target = self
+        windowMenu.addItem(withTitle: "最小化", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
+        windowMenu.addItem(withTitle: "关闭窗口", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
         NSApp.mainMenu = bar
+        NSApp.windowsMenu = windowMenu
     }
 
-    func popoverDidClose(_ notification: Notification) {
-        let view = popover.contentViewController?.view as? WKWebView
+    func applicationShouldTerminateAfterLastWindowClosed(_ app: NSApplication) -> Bool { false }
+
+    func windowWillClose(_ note: Notification) {
+        let view = mainPanel.contentView as? WKWebView
         view?.evaluateJavaScript("window.dispatchEvent(new Event('leva-preview-close'))")
     }
 
-    private func showPanel() {
-        guard let button = statusItem.button else { return }
-        popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
-        popover.contentViewController?.view.window?.makeKey()
+    func windowWillStartLiveResize(_ note: Notification) {
+        UserDefaults.standard.set(true, forKey: "PigeonMainManuallySized")
     }
+    func windowShouldZoom(_ window: NSWindow, toFrame newFrame: NSRect) -> Bool {
+        UserDefaults.standard.set(true, forKey: "PigeonMainManuallySized")
+        return true
+    }
+    func windowDidMove(_ note: Notification) { mainPanel.saveFrame(usingName: "PigeonMainWindow") }
+    func windowDidEndLiveResize(_ note: Notification) { mainPanel.saveFrame(usingName: "PigeonMainWindow") }
+
+    @objc private func showPanel() { mainPanel.bringForward() }
 
     @objc private func toggle() {
         if NSApp.currentEvent?.type == .rightMouseUp ||
             NSApp.currentEvent?.modifierFlags.contains(.control) == true {
-            popover.performClose(nil)
             let menu = NSMenu()
             menu.addItem(withTitle: "设置…", action: #selector(showSettings), keyEquivalent: ",").target = self
             menu.addItem(.separator())
@@ -136,8 +144,6 @@ final class Preview: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScrip
             if let button = statusItem.button {
                 menu.popUp(positioning: nil, at: NSPoint(x: 0, y: button.bounds.minY), in: button)
             }
-        } else if popover.isShown {
-            popover.performClose(nil)
         } else {
             showPanel()
         }
@@ -156,7 +162,7 @@ final class Preview: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScrip
             if let prefs = info["preferences"] as? [String: String] {
                 UserDefaults.standard.set(prefs, forKey: settingsPreference)
                 applyAppearance(prefs["appearance"])
-                let panel = popover.contentViewController?.view as? WKWebView
+                let panel = mainPanel.contentView as? WKWebView
                 panel?.callAsyncJavaScript("window.pigeonReceivePreferences(prefs)", arguments: ["prefs": prefs], in: nil, in: .page, completionHandler: nil)
             }
             return
@@ -165,18 +171,13 @@ final class Preview: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScrip
             UserDefaults.standard.set(id, forKey: preference)
             return
         }
-        if info["close"] as? Bool == true { popover.performClose(nil); return }
-        if let height = info["height"] as? CGFloat, height > 0 {
-            let screen = statusItem.button?.window?.screen ?? NSScreen.main
-            let available = (screen?.visibleFrame.height ?? 740) - 24
-            let size = NSSize(width: width, height: min(max(height, 150), available))
-            if popover.contentSize != size { popover.contentSize = size }
-        }
+        if info["close"] as? Bool == true { mainPanel.performClose(nil); return }
+        if let height = info["height"] as? CGFloat { mainPanel.fitContentHeight(height) }
     }
 }
 
 let app = NSApplication.shared
 let delegate = Preview()
-app.setActivationPolicy(.accessory)
+app.setActivationPolicy(.regular)
 app.delegate = delegate
 app.run()

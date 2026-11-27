@@ -353,9 +353,67 @@ if (preview && !window.pigeonSeparateSettings) {
       height: Math.ceil($("panel").getBoundingClientRect().height),
     }),
   ).observe($("panel"));
-} else {
-  document.addEventListener("pointerdown", (e) => {
-    if (!$("settings-window").open && !e.target.closest("#panel,#menu-item"))
-      togglePanel(false);
+} else if (!preview) {
+  const frame = document.querySelector(".anchor"),
+    titlebar = document.querySelector("#panel > header");
+  let drag = null,
+    position = null;
+  try {
+    const saved = JSON.parse(localStorage.getItem("pigeon-preview-position"));
+    if (Number.isFinite(saved?.x) && Number.isFinite(saved?.y))
+      position = saved;
+  } catch {
+    /* Position is optional. */
+  }
+  function place() {
+    if (!position || $("panel").hidden) return;
+    const maxX = Math.max(0, innerWidth - frame.offsetWidth);
+    const barHeight = document.querySelector(".menu-bar").offsetHeight;
+    // Let tall panels scroll with the page; keep the title bar in view.
+    const lower = Math.max(
+      barHeight,
+      innerHeight - Math.min(frame.offsetHeight, innerHeight - barHeight),
+    );
+    position.x = Math.max(0, Math.min(position.x, maxX));
+    position.y = Math.max(barHeight, Math.min(position.y, lower));
+    Object.assign(frame.style, {
+      position: "absolute",
+      margin: "0",
+      left: position.x + "px",
+      top: position.y + scrollY + "px",
+    });
+  }
+  titlebar.addEventListener("pointerdown", (e) => {
+    if (
+      !e.isPrimary ||
+      e.button !== 0 ||
+      e.target.closest("button,input,select")
+    )
+      return;
+    const box = frame.getBoundingClientRect();
+    drag = {
+      id: e.pointerId,
+      dx: e.clientX - box.left,
+      dy: e.clientY - box.top,
+    };
+    titlebar.setPointerCapture(e.pointerId);
   });
+  titlebar.addEventListener("pointermove", (e) => {
+    if (drag?.id !== e.pointerId) return;
+    position = { x: e.clientX - drag.dx, y: e.clientY - drag.dy };
+    place();
+  });
+  titlebar.addEventListener("lostpointercapture", () => {
+    drag = null;
+    if (position)
+      try {
+        localStorage.setItem(
+          "pigeon-preview-position",
+          JSON.stringify(position),
+        );
+      } catch {}
+  });
+  window.addEventListener("resize", place);
+  $("menu-item").addEventListener("click", place);
+  place();
 }

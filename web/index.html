@@ -17,21 +17,13 @@
   <body>
     <div class="desktop">
       <div class="anchor">
-        <main id="panel" aria-label="Pigeon 菜单栏面板">
+        <main id="panel" aria-label="Pigeon 主窗口">
           <header>
             <div class="wordmark">
               <img class="pigeon-mark" src="/ui/icons/pigeon.svg" alt="" />
               <h1>Pigeon</h1>
             </div>
             <div class="actions">
-              <button
-                id="refresh"
-                class="icon-button"
-                aria-label="刷新额度"
-                title="刷新额度"
-              >
-                <span data-symbol="refresh"></span>
-              </button>
               <button
                 id="settings-toggle"
                 class="icon-button"
@@ -139,6 +131,15 @@
               <div class="section-line">
                 <h2 id="quota-heading">我的 Key 额度</h2>
                 <div class="key-meta">
+                  <button
+                    id="refresh"
+                    class="icon-button"
+                    aria-label="刷新额度"
+                    title="刷新额度"
+                  >
+                    <span data-symbol="refresh"></span>
+                  </button>
+
                   <span id="key-name"></span
                   ><button type="button" id="replace-key" class="quiet-action">
                     更换密钥

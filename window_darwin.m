@@ -1,10 +1,11 @@
 #import <AppKit/AppKit.h>
 #import <WebKit/WebKit.h>
+#import "macos/PigeonMainWindow.h"
 
-@interface PigeonHost : NSObject <NSApplicationDelegate, NSPopoverDelegate, WKNavigationDelegate, WKScriptMessageHandler>
+@interface PigeonHost : NSObject <NSApplicationDelegate, NSWindowDelegate, WKNavigationDelegate, WKScriptMessageHandler>
 @property(retain) NSURL *page;
 @property(retain) NSStatusItem *item;
-@property(retain) NSPopover *popover;
+@property(retain) PigeonMainWindow *mainPanel;
 @property(retain) NSWindow *settings;
 @end
 
@@ -45,19 +46,20 @@
     [button setAccessibilityLabel:@"Pigeon 菜单栏"];
     button.target = self; button.action = @selector(toggle:);
     [button sendActionOn:NSEventMaskLeftMouseUp | NSEventMaskRightMouseUp];
-    self.popover = [[[NSPopover alloc] init] autorelease];
-    self.popover.behavior = NSPopoverBehaviorTransient; self.popover.delegate = self;
-    NSViewController *controller = [[[NSViewController alloc] init] autorelease];
-    controller.view = [self viewForSettings:NO size:NSMakeSize(416,425)];
-    self.popover.contentViewController = controller;
-    self.popover.contentSize = NSMakeSize(416,425);
+    WKWebView *view = [self viewForSettings:NO size:NSMakeSize(440,456)];
+    self.mainPanel = [[[PigeonMainWindow alloc] initWithContent:view settingsTarget:self action:@selector(showSettings:)] autorelease];
+    self.mainPanel.delegate = self;
     [self showPanel];
 }
-- (void)showPanel {
-    [self.popover showRelativeToRect:self.item.button.bounds ofView:self.item.button preferredEdge:NSRectEdgeMinY];
-    [self.popover.contentViewController.view.window makeKeyWindow];
-    [(WKWebView *)self.popover.contentViewController.view evaluateJavaScript:@"window.dispatchEvent(new Event('pigeon-show'))" completionHandler:nil];
+- (void)notifyPanel:(NSString *)event {
+    NSString *script = [NSString stringWithFormat:@"window.dispatchEvent(new Event('%@'))",event];
+    [(WKWebView *)self.mainPanel.contentView evaluateJavaScript:script completionHandler:nil];
 }
+- (void)showPanel {
+    [self.mainPanel bringForward];
+    [self notifyPanel:@"pigeon-show"];
+}
+- (void)revealMain:(id)sender { [self showPanel]; }
 - (void)showSettings:(id)sender {
     if (!self.settings) {
         self.settings = [[[NSWindow alloc] initWithContentRect:NSMakeRect(0,0,760,475)
@@ -67,23 +69,31 @@
         self.settings.contentView=[self viewForSettings:YES size:NSMakeSize(760,475)];
         [self.settings setFrameAutosaveName:@"PigeonPreferences"]; if (![self.settings setFrameUsingName:@"PigeonPreferences"]) [self.settings center];
     }
-    [self.popover performClose:nil];
     [NSApp activateIgnoringOtherApps:YES]; [self.settings makeKeyAndOrderFront:nil];
 }
 - (void)toggle:(id)sender {
     NSEvent *event=NSApp.currentEvent;
     if (event.type==NSEventTypeRightMouseUp || (event.modifierFlags & NSEventModifierFlagControl)) {
-        [self.popover performClose:nil];
         NSMenu *menu=[[[NSMenu alloc] init] autorelease];
         [menu addItemWithTitle:@"Pigeon 设置…" action:@selector(showSettings:) keyEquivalent:@","].target=self;
         [menu addItem:[NSMenuItem separatorItem]];
         [menu addItemWithTitle:@"退出 Pigeon" action:@selector(terminate:) keyEquivalent:@"q"].target=NSApp;
         [menu popUpMenuPositioningItem:nil atLocation:NSZeroPoint inView:self.item.button];
-    } else if (self.popover.shown) [self.popover performClose:nil]; else [self showPanel];
+    } else [self showPanel];
 }
-- (void)popoverDidClose:(NSNotification *)note {
-    [(WKWebView *)self.popover.contentViewController.view evaluateJavaScript:@"window.dispatchEvent(new Event('pigeon-hide'))" completionHandler:nil];
+- (BOOL)applicationShouldTerminateAfterLastWindowClosed:(NSApplication *)sender { return NO; }
+- (void)windowWillClose:(NSNotification *)note { [self notifyPanel:@"pigeon-hide"]; }
+- (void)windowDidMiniaturize:(NSNotification *)note { [self notifyPanel:@"pigeon-hide"]; }
+- (void)windowDidDeminiaturize:(NSNotification *)note { [self notifyPanel:@"pigeon-show"]; }
+- (void)windowWillStartLiveResize:(NSNotification *)note {
+    [[NSUserDefaults standardUserDefaults] setBool:YES forKey:@"PigeonMainManuallySized"];
 }
+- (BOOL)windowShouldZoom:(NSWindow *)window toFrame:(NSRect)frame {
+    [[NSUserDefaults standardUserDefaults] setBool:YES forKey:@"PigeonMainManuallySized"];
+    return YES;
+}
+- (void)windowDidMove:(NSNotification *)note { [self.mainPanel saveFrameUsingName:@"PigeonMainWindow"]; }
+- (void)windowDidEndLiveResize:(NSNotification *)note { [self.mainPanel saveFrameUsingName:@"PigeonMainWindow"]; }
 - (BOOL)applicationShouldHandleReopen:(NSApplication *)app hasVisibleWindows:(BOOL)visible { [self showPanel]; return YES; }
 - (void)webView:(WKWebView *)web decidePolicyForNavigationAction:(WKNavigationAction *)action decisionHandler:(void (^)(WKNavigationActionPolicy))choose {
     if (action.targetFrame.mainFrame && [self localURL:action.request.URL]) { choose(WKNavigationActionPolicyAllow); return; }
@@ -99,13 +109,10 @@
         NSString *v=info[@"appearance"];
         NSApp.appearance=[v isEqual:@"dark"]?[NSAppearance appearanceNamed:NSAppearanceNameDarkAqua]:[v isEqual:@"light"]?[NSAppearance appearanceNamed:NSAppearanceNameAqua]:nil;
     }
-    if(message.webView!=self.popover.contentViewController.view) return;
-    if ([info[@"close"] isEqual:@YES]) { [self.popover performClose:nil]; return; }
-    NSNumber *height=info[@"height"];
-    if ([height isKindOfClass:[NSNumber class]] && height.doubleValue>0) {
-        NSScreen *screen=self.item.button.window.screen ?: NSScreen.mainScreen;
-        self.popover.contentSize=NSMakeSize(416,MIN(MAX(height.doubleValue,150),screen.visibleFrame.size.height-24));
-    }
+    if (message.webView != self.mainPanel.contentView) return;
+    if ([info[@"close"] isEqual:@YES]) { [self.mainPanel performClose:nil]; return; }
+    NSNumber *height = info[@"height"];
+    if ([height isKindOfClass:[NSNumber class]]) [self.mainPanel fitContentHeight:height.doubleValue];
 }
 @end
 
@@ -115,6 +122,12 @@ static void menus(PigeonHost *owner) {
     [bar addItemWithTitle:@"Pigeon" action:nil keyEquivalent:@""].submenu=app;
     [app addItemWithTitle:@"设置…" action:@selector(showSettings:) keyEquivalent:@","].target=owner;
     [app addItemWithTitle:@"退出 Pigeon" action:@selector(terminate:) keyEquivalent:@"q"];
+    NSMenu *windows = [[[NSMenu alloc] initWithTitle:@"窗口"] autorelease];
+    [bar addItemWithTitle:@"窗口" action:nil keyEquivalent:@""].submenu = windows;
+    [windows addItemWithTitle:@"显示 Pigeon" action:@selector(revealMain:) keyEquivalent:@""].target = owner;
+    [windows addItemWithTitle:@"最小化" action:@selector(performMiniaturize:) keyEquivalent:@"m"];
+    [windows addItemWithTitle:@"关闭窗口" action:@selector(performClose:) keyEquivalent:@"w"];
+    [NSApp setWindowsMenu:windows];
     NSMenu *edit=[[[NSMenu alloc] initWithTitle:@"编辑"] autorelease];
     [bar addItemWithTitle:@"编辑" action:nil keyEquivalent:@""].submenu=edit;
     [edit addItemWithTitle:@"剪切" action:@selector(cut:) keyEquivalent:@"x"];
@@ -124,7 +137,7 @@ static void menus(PigeonHost *owner) {
 }
 void levaWindow(const char *url) {
     @autoreleasepool {
-        [NSApplication sharedApplication]; [NSApp setActivationPolicy:NSApplicationActivationPolicyAccessory];
+        [NSApplication sharedApplication]; [NSApp setActivationPolicy:NSApplicationActivationPolicyRegular];
         PigeonHost *owner=[[PigeonHost alloc] init]; owner.page=[NSURL URLWithString:[NSString stringWithUTF8String:url]];
         NSApp.delegate=owner; menus(owner); [NSApp run]; [owner release];
     }

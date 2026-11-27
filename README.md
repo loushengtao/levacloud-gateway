@@ -1,10 +1,10 @@
 # Pigeon
 
-Pigeon 是 Claude Desktop 和 Claude Code CLI 共用的 macOS 菜单栏网关。唯一上游为 Levacloud Sub2API，本机地址为 `127.0.0.1:3426`。在[私有仓库发布页](https://github.com/loushengtao/levacloud-gateway/releases/latest)下载 Apple 芯片版，将 Pigeon.app 拖入「应用程序」并打开。
+Pigeon 是 Claude Desktop 和 Claude Code CLI 共用的 macOS 本地网关。唯一上游为 Levacloud Sub2API，本机地址为 `127.0.0.1:3426`。在[私有仓库发布页](https://github.com/loushengtao/levacloud-gateway/releases/latest)下载 Apple 芯片版，将 Pigeon.app 拖入「应用程序」并打开。
 
 ## 开始使用
 
-在菜单栏点鸽子图标。首次使用时绑定 Levacloud API Key，之后可在「我的 Key 额度」更换密钥。升级会读取旧版保存在 `~/Library/Application Support/Levacloud Gateway/` 的配置。此目录中凭据文件权限为 0600。
+启动后会打开可拖动和缩放的主窗口。拖动系统标题栏即可摆放，窗口位置与手动调整的大小会保存。关闭或最小化后网关继续运行，点 Dock 或菜单栏的鸽子即可唤回。首次使用时绑定 Levacloud API Key，之后可在「我的 Key 额度」更换密钥。升级会读取旧版保存在 `~/Library/Application Support/Levacloud Gateway/` 的配置。此目录中凭据文件权限为 0600。
 
 - **Claude Desktop** 选择 Desktop 标签，点击连接图左侧的 Desktop 图标。专属 3P 配置独立保存在原有目录。
 - **Claude Code CLI** 在 CLI 标签复制启动命令，在项目目录运行。开发安装提供 `pigeon claude`、`pigeon quota`，原命令 `levacloud` 继续可用。

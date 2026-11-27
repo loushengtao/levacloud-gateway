@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Pigeon · 菜单栏设计预览</title>
+    <title>Pigeon · 窗口设计预览</title>
     <link rel="icon" href="icons/pigeon.svg" />
     <link rel="stylesheet" href="../web/meridian.css" />
     <link rel="stylesheet" href="prototype.css" />
@@ -19,7 +19,7 @@
   <body>
     <div class="desktop">
       <div class="menu-bar" aria-label="菜单栏预览">
-        <span>菜单栏预览</span>
+        <span>桌面预览</span>
         <div class="menu-tray">
           <button
             id="menu-item"
@@ -32,21 +32,13 @@
         </div>
       </div>
       <div class="anchor">
-        <main id="panel" aria-label="Pigeon 菜单栏面板">
+        <main id="panel" aria-label="Pigeon 主窗口">
           <header>
             <div class="wordmark">
               <img class="pigeon-mark" src="icons/pigeon.svg" alt="" />
               <h1>Pigeon</h1>
             </div>
             <div class="actions">
-              <button
-                id="refresh"
-                class="icon-button"
-                aria-label="刷新示例额度"
-                title="刷新示例额度"
-              >
-                <span data-symbol="refresh"></span>
-              </button>
               <button
                 id="settings-toggle"
                 class="icon-button"
@@ -153,6 +145,15 @@
               <div class="section-line">
                 <h2 id="quota-heading">我的 Key 额度</h2>
                 <div class="key-meta">
+                  <button
+                    id="refresh"
+                    class="icon-button"
+                    aria-label="刷新示例额度"
+                    title="刷新示例额度"
+                  >
+                    <span data-symbol="refresh"></span>
+                  </button>
+
                   <span id="key-name"></span
                   ><button type="button" id="replace-key" class="quiet-action">
                     更换密钥
