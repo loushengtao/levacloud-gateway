@@ -1,56 +1,122 @@
 <!doctype html>
-<html lang="zh-CN" data-theme="light">
+<html lang="zh-CN">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Levacloud Gateway · 交互设计稿</title>
+    <title>Levacloud · 菜单栏设计预览</title>
     <link rel="icon" href="../web/brand.svg" />
     <link rel="stylesheet" href="../web/meridian.css" />
-    <link rel="stylesheet" href="meridian-components.css" />
     <link rel="stylesheet" href="prototype.css" />
+    <script>
+      if (window.webkit?.messageHandlers?.panel)
+        document.documentElement.dataset.native = "yes";
+    </script>
     <script defer src="prototype.js"></script>
   </head>
   <body>
-    <div class="shell">
-      <aside class="sidebar">
-        <div class="identity">
-          <img src="../web/brand.svg" width="38" height="38" alt="" />
-          <div><b>Levacloud</b><span>Gateway</span></div>
+    <div class="desktop">
+      <div class="menu-bar" aria-label="菜单栏预览">
+        <span>菜单栏预览</span>
+        <div class="menu-tray">
+          <button
+            id="menu-item"
+            aria-label="Levacloud 菜单栏"
+            aria-expanded="true"
+            title="Levacloud"
+          >
+            <span data-symbol="cloud"></span>
+          </button>
         </div>
-        <nav aria-label="网关导航" id="nav"></nav>
-        <div class="rail-footer">
-          <div class="local">
-            <i class="dot"></i><strong>本机网关在线</strong>
-          </div>
-          <code>127.0.0.1:3426</code>
-        </div>
-      </aside>
-      <div class="body">
-        <div class="toolbar">
-          <div class="crumb">
-            <span>本机工作区</span><span aria-hidden="true">/</span
-            ><b id="crumb"></b>
-          </div>
-          <div class="tools">
-            <span class="sample">示例数据</span
-            ><label class="scenario"
-              ><span class="sr">预览场景</span
-              ><select id="scenario" aria-label="预览场景">
-                <option value="wallet">单 Key · 钱包</option>
-                <option value="limited">单 Key · 时段额度</option>
-                <option value="stream">流式响应中</option>
-                <option value="pool">双 Key · 限流接续</option>
-                <option value="empty">首次接入</option>
-                <option value="stale">额度读取失败</option>
+      </div>
+      <div class="anchor">
+        <main id="panel" aria-label="Levacloud 菜单栏面板">
+          <header>
+            <div class="wordmark">
+              <span data-symbol="cloud"></span>
+              <h1>Levacloud</h1>
+            </div>
+            <div class="actions">
+              <button
+                id="refresh"
+                class="icon-button"
+                aria-label="刷新示例额度"
+                title="刷新示例额度"
+              >
+                <span data-symbol="refresh"></span>
+              </button>
+              <button
+                id="settings-toggle"
+                class="icon-button"
+                aria-label="预览设置"
+                aria-expanded="false"
+                aria-controls="settings"
+                title="预览设置"
+              >
+                <span data-symbol="settings"></span>
+              </button>
+            </div>
+          </header>
+          <div id="settings" hidden>
+            <label
+              >示例 Key
+              <select id="billing">
+                <option value="limited">时段额度</option>
+                <option value="wallet">钱包计费</option>
               </select></label
-            ><button
-              id="theme"
-              class="icon-btn"
-              aria-label="切换深色外观"
-            ></button>
+            >
+            <label
+              >外观
+              <select id="appearance">
+                <option value="system">跟随系统</option>
+                <option value="light">浅色</option>
+                <option value="dark">深色</option>
+              </select></label
+            >
           </div>
-        </div>
-        <main id="workspace" tabindex="-1"></main>
+          <section class="clients" aria-label="客户端模型">
+            <div class="client">
+              <img src="icons/claude-desktop.svg" alt="" /><label for="desk"
+                >Claude Desktop</label
+              ><span class="picker"
+                ><select id="desk" aria-label="Claude Desktop 模型"></select
+                ><span data-symbol="select"></span
+              ></span>
+            </div>
+            <div class="client">
+              <img src="icons/claude-code.svg" alt="" /><label for="cli"
+                >Claude Code</label
+              ><span class="picker"
+                ><select id="cli" aria-label="Claude Code CLI 模型"></select
+                ><span data-symbol="select"></span
+              ></span>
+            </div>
+          </section>
+          <section class="quota" aria-labelledby="quota-heading">
+            <div class="section-line">
+              <h2 id="quota-heading">Key 额度</h2>
+              <span id="key-name"></span>
+            </div>
+            <div id="numbers"></div>
+          </section>
+          <section class="last">
+            <button
+              id="last-toggle"
+              class="last-toggle"
+              aria-expanded="false"
+              aria-controls="trace"
+            >
+              <span class="last-title">最近请求</span
+              ><span class="last-summary" id="last-summary"></span
+              ><span class="disclosure" data-symbol="chevron"></span>
+            </button>
+            <div id="trace" hidden></div>
+          </section>
+          <footer>
+            <span class="gateway-status"
+              ><i></i><code>127.0.0.1:3426</code></span
+            ><span id="feedback" role="status">示例数据</span>
+          </footer>
+        </main>
       </div>
     </div>
   </body>
