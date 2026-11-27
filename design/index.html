@@ -161,24 +161,53 @@
               </div>
               <div id="numbers"></div>
             </section>
-            <section class="last">
+            <section class="connection-map" aria-label="连接路径">
               <button
-                id="last-toggle"
-                class="last-toggle"
-                aria-expanded="false"
-                aria-controls="trace"
+                type="button"
+                class="map-node map-launch"
+                id="launch-client"
+                aria-label="打开 Claude Desktop"
               >
-                <span class="last-title">请求明细</span
-                ><span class="last-summary" id="last-summary"></span
-                ><span class="disclosure" data-symbol="chevron"></span>
+                <span class="map-action-glyph" aria-hidden="true">↗</span>
+                <img
+                  id="map-client-icon"
+                  src="icons/claude-desktop.svg"
+                  alt=""
+                />
+                <strong id="map-client-name">Desktop</strong>
+                <span class="map-action" id="map-action">打开客户端</span>
               </button>
-              <div id="trace" hidden></div>
+              <span class="map-link" aria-hidden="true"></span>
+              <div
+                class="map-node map-gateway"
+                title="本机网关 · 127.0.0.1:3426"
+              >
+                <img class="pigeon-mark" src="icons/pigeon.svg" alt="" /><strong
+                  >Pigeon</strong
+                >
+              </div>
+              <span class="map-link" aria-hidden="true"></span>
+              <div class="map-node map-plan" aria-label="当前套餐">
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path
+                    d="m12 3 8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"
+                  />
+                </svg>
+                <strong id="map-plan-name">读取中…</strong>
+              </div>
             </section>
+            <code id="cli-command" hidden></code>
           </div>
           <footer>
-            <span class="gateway-status"
-              ><i></i><code>127.0.0.1:3426</code></span
-            ><span id="feedback" role="status">示例数据</span>
+            <span id="feedback" role="status">示例数据</span>
           </footer>
         </main>
       </div>

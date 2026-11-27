@@ -20,12 +20,13 @@ type window struct {
 	Reset     *time.Time `json:"reset,omitempty"`
 }
 type quota struct {
-	Windows []window   `json:"windows"`
-	Plan    string     `json:"plan,omitempty"`
-	Status  string     `json:"status,omitempty"`
-	Balance *float64   `json:"balance,omitempty"`
-	Expires *time.Time `json:"expires,omitempty"`
-	Checked time.Time  `json:"checked"`
+	RoutePlan string     `json:"routePlan,omitempty"`
+	Windows   []window   `json:"windows"`
+	Plan      string     `json:"plan,omitempty"`
+	Status    string     `json:"status,omitempty"`
+	Balance   *float64   `json:"balance,omitempty"`
+	Expires   *time.Time `json:"expires,omitempty"`
+	Checked   time.Time  `json:"checked"`
 }
 type amounts struct {
 	Limit     *float64 `json:"limit"`
@@ -62,7 +63,7 @@ func readQuota(body io.Reader, now time.Time) (quota, error) {
 	if err := json.NewDecoder(io.LimitReader(body, 4<<20)).Decode(&r); err != nil || (r.Mode != "quota_limited" && r.Mode != "unrestricted") {
 		return quota{}, errors.New("供应商返回了无法识别的额度数据")
 	}
-	q := quota{Plan: r.Plan, Status: r.Status, Windows: []window{}, Balance: r.Balance, Expires: r.Expires, Checked: now}
+	q := quota{RoutePlan: customerTier(r.Plan), Plan: r.Plan, Status: r.Status, Windows: []window{}, Balance: r.Balance, Expires: r.Expires, Checked: now}
 	if r.Valid != nil && !*r.Valid && q.Status == "" {
 		q.Status = "disabled"
 	}

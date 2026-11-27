@@ -36,22 +36,6 @@ html[data-live] .wallet-value {
   font-weight: 580;
   letter-spacing: -0.9px;
 }
-html[data-live] #client-actions {
-  padding: 8px 2px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  border-top: var(--border);
-}
-.client-launch {
-  font-size: 12px;
-  color: var(--accent);
-  padding: 5px 8px;
-  border-radius: 6px;
-}
-.client-launch:hover {
-  background: var(--hover);
-}
 #quota-status,
 #save-status {
   font-size: 11px;

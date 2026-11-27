@@ -3,7 +3,6 @@ const symbols = {
   refresh: '<path d="M19.5 7.8A8 8 0 1 0 20 15M19.5 3.5v4.8h-4.8"/>',
   settings:
     '<path d="m10 3 .5-1h3l.5 2 2 .9 2-.6 1.7 2.6-1.3 1.6.4 2.3 1.7 1v2.9l-2 .8-.9 1.9.7 2-2.5 1.6-1.8-1.2-2.1.3-1.2 1.6H8.9l-.7-1.9-2.1-.9-1.8.5-1.7-2.5 1.3-1.6-.4-2.3-1.6-1V9.1l1.9-.8.9-2-.5-1.8 2.4-1.7 1.7 1.3z" transform="translate(1 0) scale(.94)"/><circle cx="12" cy="12" r="3.2"/>',
-  chevron: '<path d="m9 5 7 7-7 7"/>',
 };
 function icon(name) {
   return (
@@ -152,7 +151,6 @@ $("key-form").onsubmit = (event) => {
     boundProfile = next;
     writeDemo(next);
     renderBinding(false);
-    toggleDetails(false);
     announce(replacing ? "已更换密钥" : "已绑定密钥");
     $("replace-key").focus();
   }, 320);
@@ -165,8 +163,6 @@ const records = {
     time: "14:32:08",
     capacity: 1_000_000,
     usage: { input: 6_656, write: 16_384, read: 104_960, output: 152 },
-    firstMs: 380,
-    durationMs: 1280,
   },
   cli: {
     name: "Claude Code CLI",
@@ -175,8 +171,6 @@ const records = {
     time: "14:31:54",
     capacity: 1_000_000,
     usage: { input: 8_000, write: 2_000, read: 30_000, output: 91 },
-    firstMs: 285,
-    durationMs: 940,
   },
 };
 let client = "desktop";
@@ -184,7 +178,6 @@ const compact = new Intl.NumberFormat("en-US", {
   notation: "compact",
   maximumFractionDigits: 1,
 });
-const exact = new Intl.NumberFormat("en-US");
 const percent = new Intl.NumberFormat("zh-CN", {
   style: "percent",
   maximumFractionDigits: 1,
@@ -192,13 +185,10 @@ const percent = new Intl.NumberFormat("zh-CN", {
 function modelName(id) {
   return catalog.find(([key]) => key === id)?.[1] || id;
 }
-function seconds(ms) {
-  return (ms / 1000).toFixed(2) + " s";
-}
 function shownTokens(value) {
   return compact.format(value).replace("K", "k");
 }
-const trace = $("trace");
+
 function announce(text) {
   $("feedback").textContent = "示例 · " + text;
 }
@@ -232,14 +222,16 @@ function showQuota() {
   $("key-name").textContent = "•••• " + suffix();
   const p = pigeonPreferences.current();
   const displayWindow = p.quotaMode === "custom" ? p.quotaWindow : "all";
+  const tiers = { pro: "Pro Plan", max: "Max Plan", ultra: "Ultra Plan" };
+  $("map-plan-name").textContent = wallet
+    ? "钱包计费"
+    : Object.hasOwn(tiers, query.get("plan"))
+      ? tiers[query.get("plan")]
+      : "Max Plan";
   $("numbers").innerHTML = wallet
     ? '<div class="wallet-value">$268.40<small>USD 可用余额</small></div>'
     : (displayWindow !== "week" ? bar("5 小时", 62, "16:00 重置") : "") +
       (displayWindow !== "five" ? bar("7 天", 84, "周一 09:00 重置") : "");
-}
-function toggleDetails(open) {
-  trace.hidden = !open;
-  $("last-toggle").setAttribute("aria-expanded", String(open));
 }
 function togglePanel(open) {
   if (!open && !$("binding").hidden) renderBinding(!boundProfile);
@@ -273,33 +265,16 @@ function showRequest() {
     hitRatio == null
       ? "暂无命中统计"
       : "读取 " + shownTokens(usage.read) + " / 输入 " + shownTokens(input);
-  $("last-summary").textContent =
-    "首字 " + seconds(r.firstMs) + " · 总耗时 " + seconds(r.durationMs);
-  const facts = [
-    ["实际模型", r.model],
-    ["输入 token", input == null ? "—" : exact.format(input)],
-    [
-      "缓存读 / 写",
-      usage
-        ? exact.format(usage.read) + " / " + exact.format(usage.write)
-        : "—",
-    ],
-    ["未缓存输入", usage ? exact.format(usage.input) : "—"],
-    ["输出 token", usage ? exact.format(usage.output) : "—"],
-  ];
-  trace.innerHTML =
-    '<div class="path"><span class="route-node"><img alt="" src="' +
-    r.icon +
-    '">' +
-    r.name +
-    '</span><span class="wire"></span><span class="route-node"><img class="pigeon-mark" src="icons/pigeon.svg" alt="">Pigeon</span><span class="wire"></span><span class="route-node"><strong>' +
-    modelName(r.model) +
-    "</strong>已应答</span></div>" +
-    '<dl class="trace-facts">' +
-    facts
-      .map(([label, value]) => "<dt>" + label + "</dt><dd>" + value + "</dd>")
-      .join("") +
-    "</dl>";
+  const desktop = client === "desktop";
+  $("map-client-icon").src = desktop
+    ? "icons/claude-desktop.svg"
+    : "icons/claude-code.svg";
+  $("map-client-name").textContent = desktop ? "Desktop" : "Claude Code";
+  $("map-action").textContent = desktop ? "打开客户端" : "复制命令";
+  $("launch-client").setAttribute(
+    "aria-label",
+    desktop ? "打开 Claude Desktop" : "复制 Claude Code CLI 启动命令",
+  );
 }
 function drawMeter(id, ratio) {
   const bar = $(id);
@@ -308,6 +283,7 @@ function drawMeter(id, ratio) {
 }
 function activateClient(id) {
   client = id;
+  $("cli-command").hidden = true;
   for (const tab of document.querySelectorAll("[data-client]")) {
     const on = tab.dataset.client === client;
     tab.setAttribute("aria-selected", String(on));
@@ -335,7 +311,6 @@ for (const tab of document.querySelectorAll("[data-client]")) {
 }
 renderBinding(!boundProfile || scene === "replace");
 activateClient(query.get("client") === "cli" ? "cli" : "desktop");
-toggleDetails(scene === "pool" || query.get("detail") === "open");
 window.addEventListener("pigeon-preferences-changed", () => {
   showQuota();
   showRequest();
@@ -343,7 +318,19 @@ window.addEventListener("pigeon-preferences-changed", () => {
 window.addEventListener("leva-preview-close", () => {
   if (!$("binding").hidden) renderBinding(!boundProfile);
 });
-$("last-toggle").onclick = () => toggleDetails(trace.hidden);
+$("launch-client").onclick = async () => {
+  if (client === "desktop") {
+    announce("正式版将打开 Claude Desktop");
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText("pigeon claude");
+    announce("已复制启动命令");
+  } catch {
+    $("cli-command").textContent = "pigeon claude";
+    $("cli-command").hidden = false;
+  }
+};
 
 $("refresh").onclick = () => announce("额度刚刚更新");
 $("menu-item").onclick = () => togglePanel($("panel").hidden);
@@ -351,11 +338,6 @@ document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape" || $("settings-window").open) return;
   if (!$("binding").hidden && boundProfile) {
     $("cancel-key").click();
-    return;
-  }
-  if (!trace.hidden) {
-    toggleDetails(false);
-    $("last-toggle").focus();
     return;
   }
   if (preview) {

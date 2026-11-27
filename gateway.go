@@ -204,6 +204,17 @@ func (s *service) console(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		w.WriteHeader(204)
+	case "GET /console/plan":
+		if c.Key == "" {
+			problem(w, 409, "invalid_request_error", "等待绑定 Key")
+			return
+		}
+		name, err := billingTier(r.Context(), s.client, s.target.String(), c.Key)
+		if err != nil {
+			problem(w, 502, "api_error", "套餐名称暂不可用")
+			return
+		}
+		jsonOut(w, 200, map[string]string{"name": name})
 	case "GET /console/quota":
 		if c.Key == "" {
 			problem(w, 409, "invalid_request_error", "等待绑定 Key")

@@ -22,10 +22,10 @@ open "dist/Pigeon Preview.app"
 - 服务端提供默认模型，菜单栏展示实际应答模型。设置里的四个可选项来自本机已配置的 Levacloud 供应商目录快照。正式接入时以鉴权后的模型目录和响应中的模型标识为准。
 - 上下文窗口显示所选客户端最近一次请求的总输入 token、窗口上限及输入占比。示例中的 1M 是该请求的示例上限。
 - 缓存命中率按该请求的输入 token 计算。总输入为未缓存输入、缓存写入和缓存读取之和。分母为零或缺少可用数据时显示「—」。[Claude 提示缓存文档](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)
-- 请求明细包括由 Pigeon 应答的路径、实际模型、首字延迟、总耗时和 token 明细。服务内部账号及调度信息对用户透明。
+- 主面板底部的连接图展示所选客户端、Pigeon 与 Key 的套餐。正式版点击 Desktop 节点启动客户端，CLI 节点复制命令。浏览器示例可用 `?scene=limited&plan=max` 预览，`plan` 也支持 pro 和 ultra。
 - 我的 Key 继续支持 5 小时及 7 天额度和重置时间，钱包型显示可用余额。两把示例密钥分别展示时段额度与钱包余额。
 
-可使用 `?scene=bind`、`?scene=replace`、`?scene=wallet`、`?scene=unknown`、`?client=cli`、`?detail=open`、`?theme=dark` 预览不同状态。经典紧凑面板和客户端图标参考 [Magpie](https://github.com/yetone/magpie/blob/8da9dd851960d784378598f810551115fad5d4ac/site/public/img/panel-dark.png)，强调色沿用 [Meridian](https://github.com/loushengtao/meridian-design-language)。
+可使用 `?scene=bind`、`?scene=replace`、`?scene=wallet`、`?scene=unknown`、`?client=cli`、`?theme=dark` 预览不同状态。经典紧凑面板和客户端图标参考 [Magpie](https://github.com/yetone/magpie/blob/8da9dd851960d784378598f810551115fad5d4ac/site/public/img/panel-dark.png)，强调色沿用 [Meridian](https://github.com/loushengtao/meridian-design-language)。
 
 
 ## 设置窗口

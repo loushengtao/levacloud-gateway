@@ -15,7 +15,6 @@ const usd = new Intl.NumberFormat("en-US", {
   minimumFractionDigits: 2,
   maximumFractionDigits: 4,
 });
-const exact = new Intl.NumberFormat("en-US");
 const clock = (t) =>
   new Date(t).toLocaleTimeString("zh-CN", {
     hour12: false,
@@ -31,9 +30,6 @@ const date = (t) =>
     minute: "2-digit",
     hour12: false,
   });
-const tokenCount = (n) => (Number.isFinite(n) ? exact.format(n) : "—");
-const sec = (ms) => (Number.isFinite(ms) ? (ms / 1000).toFixed(2) + " s" : "—");
-const names = { desktop: "Claude Desktop", cli: "Claude Code CLI" };
 let state = null,
   lastQuota = null,
   client = "desktop",
@@ -48,7 +44,6 @@ const symbols = {
   refresh: '<path d="M19.5 7.8A8 8 0 1 0 20 15M19.5 3.5v4.8h-4.8"/>',
   settings:
     '<path d="M9 4l1-2h4l1 2 2 1 2.2-.1 2 3.2-1.2 2 .2 2.4 1.2 1.9-2 3.5-2.2-.1-2 1-1 2.2h-4L9 19l-2-1-2.2.1-2-3.5L4 12.7v-2.4L2.8 8.4l2-3.5L7 5z"/><circle cx="12" cy="11.5" r="3.2"/>',
-  chevron: '<path d="m9 5 7 7-7 7"/>',
 };
 document.querySelectorAll("[data-symbol]").forEach((n) => {
   n.innerHTML =
@@ -76,7 +71,6 @@ function binding(open) {
   editing = open;
   $("binding").hidden = !open;
   $("usage-view").hidden = open;
-  $("client-actions").hidden = open;
   $("refresh").hidden = open;
   $("candidate-key").value = "";
   $("form-status").textContent = "";
@@ -120,6 +114,7 @@ async function bind(imported) {
     );
     await loadState(true);
     lastQuota = q;
+    updatePlan(q);
     lastCheck = Date.now();
     binding(false);
     renderQuota();
@@ -128,6 +123,34 @@ async function bind(imported) {
     $("form-status").textContent = e.message;
   } finally {
     pending(false);
+  }
+}
+let planLookup = 0,
+  billingPlan = "";
+async function updatePlan(q) {
+  const turn = ++planLookup;
+  const fallback =
+    q.balance != null
+      ? "钱包计费"
+      : q.windows?.some((w) => w.scope === "套餐共享")
+        ? "订阅套餐"
+        : "套餐未标明";
+  const label = $("map-plan-name");
+  label.textContent = q.routePlan || billingPlan || fallback;
+  if (q.routePlan) {
+    billingPlan = "";
+    return;
+  }
+  try {
+    const result = await api("plan");
+    if (turn !== planLookup) return;
+    billingPlan = result.name || "";
+    label.textContent = billingPlan || fallback;
+  } catch {
+    if (turn === planLookup) {
+      billingPlan = "";
+      label.textContent = fallback;
+    }
   }
 }
 function renderQuota() {
@@ -188,9 +211,12 @@ async function refresh() {
     const q = await api("quota");
     if (job !== quotaJob || state?.generation !== gen) return;
     lastQuota = q;
+    updatePlan(q);
     renderQuota();
     $("quota-status").textContent = "更新于 " + clock(q.checked);
   } catch (e) {
+    if (job === quotaJob && !lastQuota)
+      $("map-plan-name").textContent = "套餐未获取";
     if (job === quotaJob)
       $("quota-status").textContent =
         e.message +
@@ -248,30 +274,6 @@ function renderReport() {
   $("next-model").hidden = prefs.modelMode !== "custom";
   $("next-model").textContent =
     "新请求模型 · " + modelName(prefs[client + "Model"]);
-  $("last-toggle").disabled = !r;
-  $("last-summary").textContent = r
-    ? "首段 " + sec(r.first) + " · 总耗时 " + sec(r.duration)
-    : "暂无请求";
-  const box = $("trace");
-  box.replaceChildren();
-  if (r) {
-    const list = el("dl", null, "trace-facts");
-    for (const [label, value] of [
-      ["请求来源", names[client]],
-      [r.model ? "应答模型" : "请求模型", modelName(r.model || r.requested)],
-      ["结果", "HTTP " + r.status + (r.complete ? "" : " · 未完整结束")],
-      ["输入 token", tokenCount(input)],
-      [
-        "缓存读 / 写",
-        tokenCount(u.cache_read_input_tokens) +
-          " / " +
-          tokenCount(u.cache_creation_input_tokens),
-      ],
-      ["输出 token", tokenCount(u.output_tokens)],
-    ])
-      list.append(el("dt", label), el("dd", value));
-    box.append(list);
-  }
 }
 function selectClient(id) {
   client = id;
@@ -281,10 +283,19 @@ function selectClient(id) {
     tab.tabIndex = active ? 0 : -1;
   }
   $("client-report").setAttribute("aria-labelledby", id + "-tab");
-  $("launch-client").textContent =
-    id === "desktop" ? "打开 Claude Desktop ↗" : "复制启动命令";
-  $("cli-command").hidden = id !== "cli";
-  $("cli-command").textContent = window.pigeonCLICommand || "pigeon claude";
+  const desktop = id === "desktop";
+  $("map-client-icon").src =
+    "/ui/icons/" + (desktop ? "claude-desktop.svg" : "claude-code.svg");
+  $("map-client-name").textContent = desktop ? "Desktop" : "Claude Code";
+  $("map-action").textContent = desktop ? "打开客户端" : "复制命令";
+  $("launch-client").setAttribute(
+    "aria-label",
+    desktop ? "打开 Claude Desktop" : "复制 Claude Code CLI 启动命令",
+  );
+  $("launch-client").title = desktop
+    ? "打开 Claude Desktop"
+    : window.pigeonCLICommand || "pigeon claude";
+  $("cli-command").hidden = true;
   renderReport();
 }
 async function loadState(force = false) {
@@ -300,6 +311,9 @@ async function loadState(force = false) {
     if (changed) {
       quotaJob++;
       lastQuota = null;
+      planLookup++;
+      billingPlan = "";
+      $("map-plan-name").textContent = "读取中…";
       lastCheck = 0;
       $("quota-status").textContent = "";
       $("refresh").disabled = false;
@@ -346,11 +360,6 @@ $("forget-key").onclick = async () => {
     pending(false);
   }
 };
-$("last-toggle").onclick = () => {
-  const n = $("trace");
-  n.hidden = !n.hidden;
-  $("last-toggle").setAttribute("aria-expanded", String(!n.hidden));
-};
 for (const tab of document.querySelectorAll("[data-client]")) {
   tab.onclick = () => selectClient(tab.dataset.client);
   tab.onkeydown = (e) => {
@@ -370,16 +379,28 @@ for (const tab of document.querySelectorAll("[data-client]")) {
   };
 }
 $("launch-client").onclick = async () => {
+  const id = client;
+  $("launch-client").disabled = true;
   try {
-    if (client === "desktop") {
+    if (id === "desktop") {
       await api("desktop", "POST");
       status("已打开 Claude Desktop");
     } else {
-      await navigator.clipboard.writeText($("cli-command").textContent);
+      await navigator.clipboard.writeText(
+        window.pigeonCLICommand || "pigeon claude",
+      );
       status("启动命令已复制");
     }
   } catch (e) {
-    status(e.message);
+    if (id === "cli" && client === "cli") {
+      $("cli-command").textContent = window.pigeonCLICommand || "pigeon claude";
+      $("cli-command").hidden = false;
+      status("请选中并复制启动命令");
+    } else {
+      status(e.message);
+    }
+  } finally {
+    $("launch-client").disabled = false;
   }
 };
 $("refresh").onclick = refresh;

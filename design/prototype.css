@@ -141,11 +141,8 @@ header,
 .actions,
 .section-line,
 .quota-label,
-.last-toggle,
 footer,
-.gateway-status,
-.attempt,
-.route-node {
+.map-node {
   display: flex;
   align-items: center;
 }
@@ -270,22 +267,6 @@ header {
     transparent calc(10% - 1px) 10%
   );
 }
-.trace-facts {
-  margin-top: 8px;
-  display: grid;
-  grid-template-columns: auto 1fr;
-  column-gap: 8px;
-  row-gap: 4px;
-  font-size: 11px;
-}
-.trace-facts dt {
-  color: var(--muted);
-}
-.trace-facts dd {
-  margin: 0;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
 @media (max-width: 360px) {
   .metric {
     padding: 9px;
@@ -300,8 +281,7 @@ header {
   gap: 8px;
   margin-bottom: 9px;
 }
-h2,
-.last-title {
+h2 {
   font-size: 12px;
   font-weight: 600;
 }
@@ -366,108 +346,148 @@ progress::-moz-progress-bar {
   color: var(--muted);
   margin-left: 5px;
 }
-.last {
+/* A single action at the head of the path; the other nodes describe the configuration. */
+.connection-map {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1.12fr) minmax(12px, 0.24fr) minmax(0, 0.88fr)
+    minmax(12px, 0.24fr) minmax(0, 1.12fr);
+  align-items: center;
+  isolation: isolate;
+  padding: 14px 4px 13px;
   border-top: var(--border);
 }
-.last-toggle {
-  width: 100%;
-  padding: 10px 3px;
-  gap: 7px;
-  text-align: left;
-  border-radius: 4px;
-}
-.last-toggle:hover {
-  background: var(--hover);
-}
-.last-summary {
-  margin-left: auto;
-  color: var(--muted);
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-}
-.disclosure {
-  width: 9px;
-  height: 12px;
-  color: var(--muted);
-}
-.last-toggle[aria-expanded="true"] .disclosure {
-  transform: rotate(90deg);
-}
-#trace {
-  margin: 0 2px 10px;
-}
-.path {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  padding: 9px 8px;
-  background: var(--group);
-  border: var(--border);
-  border-radius: 7px;
-}
-.route-node {
-  flex: 1;
-  min-width: 0;
-  flex-direction: column;
-  justify-content: center;
-  gap: 4px;
-  font-size: 11px;
-  text-align: center;
-  color: var(--ink);
-}
-.route-node img,
-.route-node .pigeon-mark {
-  width: 16px;
-  height: 16px;
-}
-.path > .wire {
-  width: 22px;
-  height: 1px;
-  background: var(--line);
-  flex: none;
+.map-node {
   position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+  min-height: 72px;
+  padding: 9px 3px;
+  text-align: center;
+  border: var(--border);
+  border-radius: 11px;
+  background: var(--group);
 }
-.wire:after {
+.map-node strong {
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1.22;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.map-node img,
+.map-node svg {
+  width: 22px;
+  height: 22px;
+  display: block;
+  flex: none;
+}
+.map-node .pigeon-mark {
+  width: 23px;
+  height: 23px;
+}
+.map-gateway {
+  background: var(--panel);
+}
+.map-plan svg {
+  width: 20px;
+  height: 20px;
+  color: var(--muted);
+}
+.map-launch {
+  min-height: 84px;
+  gap: 3px;
+  cursor: pointer;
+  background: color-mix(in srgb, var(--accent) 10%, var(--group));
+  border-color: color-mix(in srgb, var(--accent) 52%, var(--group));
+  transition:
+    background 0.14s,
+    border-color 0.14s,
+    transform 0.14s;
+}
+.map-launch img {
+  width: 28px;
+  height: 28px;
+  margin-bottom: 2px;
+}
+.map-action,
+.map-action-glyph {
+  color: var(--accent);
+  font-weight: 600;
+}
+.map-action {
+  font-size: 10.5px;
+  line-height: 1.2;
+}
+.map-action-glyph {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  font:
+    600 12px/1 -apple-system,
+    sans-serif;
+}
+.map-launch:hover {
+  background: color-mix(in srgb, var(--accent) 17%, var(--group));
+  border-color: var(--accent);
+}
+.map-launch:active {
+  transform: scale(0.98);
+}
+.map-launch:disabled {
+  opacity: 0.65;
+  cursor: progress;
+}
+.map-link {
+  display: block;
+  height: 1.5px;
+  background: var(--muted);
+  position: relative;
+  opacity: 0.7;
+}
+.map-link::after {
   content: "";
+  position: absolute;
+  right: 1px;
+  top: 50%;
   width: 4px;
   height: 4px;
-  position: absolute;
-  right: 0;
-  top: -2px;
-  border: solid var(--muted);
-  border-width: 1px 1px 0 0;
-  transform: rotate(45deg);
+  border-top: 1.5px solid var(--muted);
+  border-right: 1.5px solid var(--muted);
+  transform: translateY(-50%) rotate(45deg);
 }
-.attempt {
-  gap: 6px;
-  justify-content: space-between;
-  margin: 5px 2px 0;
-  font-size: 11px;
-  color: var(--muted);
+@media (prefers-reduced-motion: reduce) {
+  .map-launch {
+    transition: none;
+  }
+  .map-launch:active {
+    transform: none;
+  }
 }
-.attempt code {
-  font-size: 10.5px;
+:root[data-motion="reduced"] .map-launch {
+  transition: none;
 }
-.attempt-note {
-  margin: 6px 2px 0;
-  color: var(--muted);
-  font-size: 11px;
+:root[data-motion="reduced"] .map-launch:active {
+  transform: none;
 }
 footer {
-  border-top: var(--border);
-  padding: 8px 3px;
-  justify-content: space-between;
+  justify-content: flex-end;
   color: var(--muted);
   font-size: 10.5px;
 }
-.gateway-status {
-  gap: 6px;
+#feedback:not(:empty) {
+  padding: 0 3px 8px;
+  display: block;
 }
-.gateway-status i {
-  width: 5px;
-  height: 5px;
-  background: var(--accent);
-  border-radius: 50%;
+#cli-command {
+  display: block;
+  user-select: all;
+  overflow-wrap: anywhere;
+  margin: 0 4px 8px;
 }
 code {
   font:
@@ -610,7 +630,7 @@ html[data-native] #panel {
   color: var(--muted);
 }
 
-/* One silhouette for the status item, panel wordmark and request trace. */
+/* One silhouette for the status item, panel wordmark and connection map. */
 .pigeon-mark {
   width: 20px;
   height: 20px;
