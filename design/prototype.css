@@ -182,29 +182,6 @@ header {
   background: var(--hover);
   color: var(--ink);
 }
-#settings {
-  border-top: var(--border);
-  padding: 4px 4px 9px;
-  margin-bottom: 2px;
-}
-#settings label {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 32px;
-  color: var(--muted);
-}
-select {
-  cursor: pointer;
-}
-#settings select {
-  background: var(--group);
-  border: var(--border);
-  border-radius: 6px;
-}
-#settings select {
-  padding: 2px 5px;
-}
 /* Client tabs change the scope of the readout only. */
 .client-tabs {
   display: grid;
@@ -236,32 +213,6 @@ select {
 .client-tabs img {
   width: 17px;
   height: 17px;
-}
-#settings details {
-  margin: 4px 0;
-}
-#settings summary {
-  font-size: 12px;
-  cursor: pointer;
-  min-height: 26px;
-  padding: 4px 0;
-}
-#settings summary span {
-  color: var(--muted);
-}
-#model-list {
-  margin: 2px 0 6px;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 3px 9px;
-  font-size: 12px;
-}
-#model-list li {
-  padding: 3px 6px;
-  background: var(--group);
-  border-radius: 4px;
 }
 .report {
   margin: 14px 2px 12px;
@@ -318,24 +269,6 @@ select {
     #000 0 calc(10% - 1px),
     transparent calc(10% - 1px) 10%
   );
-}
-.service-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  margin-left: 4px;
-  padding-left: 10px;
-  border-left: var(--border);
-  font-size: 11px;
-  color: var(--muted);
-  font-weight: 500;
-}
-.service-status i {
-  display: block;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--accent);
 }
 .trace-facts {
   margin-top: 8px;
@@ -572,9 +505,6 @@ html[data-native] #panel {
   border-radius: 0;
 }
 
-.service-status[data-bound="false"] i {
-  background: var(--muted);
-}
 #binding {
   padding: 12px 5px 15px;
   border-top: var(--border);
@@ -691,26 +621,4 @@ html[data-native] #panel {
 :root[data-theme="dark"] .pigeon-mark,
 #menu-item .pigeon-mark {
   filter: brightness(0) invert(95%);
-}
-.binding-intro {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  column-gap: 12px;
-  margin-bottom: 10px;
-}
-.binding-intro #binding-note {
-  margin-bottom: 0;
-}
-.welcome-pigeon {
-  display: block;
-  object-fit: contain;
-  width: 82px;
-  height: 82px;
-}
-@media (max-width: 350px) {
-  .welcome-pigeon {
-    width: 60px;
-    height: 60px;
-  }
 }

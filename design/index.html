@@ -11,7 +11,10 @@
       if (window.webkit?.messageHandlers?.panel)
         document.documentElement.dataset.native = "yes";
     </script>
+    <link rel="stylesheet" href="settings.css" />
+    <script defer src="preferences.js"></script>
     <script defer src="prototype.js"></script>
+    <script defer src="settings.js"></script>
   </head>
   <body>
     <div class="desktop">
@@ -34,9 +37,6 @@
             <div class="wordmark">
               <img class="pigeon-mark" src="icons/pigeon.svg" alt="" />
               <h1>Pigeon</h1>
-              <span class="service-status" id="service-status"
-                ><i></i><span id="service-label">待绑定</span></span
-              >
             </div>
             <div class="actions">
               <button
@@ -50,31 +50,20 @@
               <button
                 id="settings-toggle"
                 class="icon-button"
-                aria-label="预览设置"
-                aria-expanded="false"
-                aria-controls="settings"
-                title="预览设置"
+                aria-label="Pigeon 设置"
+                aria-haspopup="dialog"
+                aria-controls="settings-window"
+                title="Pigeon 设置 (⌘,)"
               >
                 <span data-symbol="settings"></span>
               </button>
             </div>
           </header>
           <section id="binding" aria-labelledby="binding-title">
-            <div class="binding-intro">
-              <div>
-                <h2 id="binding-title">绑定访问密钥</h2>
-                <p id="binding-note">
-                  绑定一次，Claude Desktop 和 Claude Code CLI 共用这把密钥。
-                </p>
-              </div>
-              <img
-                class="welcome-pigeon"
-                src="icons/pigeon-illustration.webp"
-                alt=""
-                width="88"
-                height="88"
-              />
-            </div>
+            <h2 id="binding-title">绑定访问密钥</h2>
+            <p id="binding-note">
+              绑定一次，Claude Desktop 和 Claude Code CLI 共用这把密钥。
+            </p>
             <form id="key-form">
               <div class="form-label">
                 <label for="candidate-key">API Key</label
@@ -99,27 +88,6 @@
             </form>
           </section>
           <div id="usage-view" hidden>
-            <div id="settings" hidden>
-              <label
-                >外观
-                <select id="appearance">
-                  <option value="system">跟随系统</option>
-                  <option value="light">浅色</option>
-                  <option value="dark">深色</option>
-                </select></label
-              >
-              <label
-                >数据示例
-                <select id="example">
-                  <option value="normal">正常应答</option>
-                  <option value="unknown">用量未返回</option>
-                </select></label
-              >
-              <details id="catalog">
-                <summary>默认模型列表 <span id="catalog-count"></span></summary>
-                <ul id="model-list"></ul>
-              </details>
-            </div>
             <div class="client-tabs" role="tablist" aria-label="查看客户端用量">
               <button
                 type="button"
@@ -153,6 +121,7 @@
                 <h2>最近一次请求</h2>
                 <span id="model-time"></span>
               </div>
+              <p id="next-model" hidden></p>
               <div class="metrics">
                 <div class="metric">
                   <h3>上下文窗口</h3>
@@ -214,5 +183,27 @@
         </main>
       </div>
     </div>
+    <dialog id="settings-window" aria-labelledby="settings-heading">
+      <div class="settings-bar">
+        <div class="settings-name">
+          <img class="pigeon-mark" src="icons/pigeon.svg" alt="" />
+          <h2 id="settings-heading">Pigeon 设置</h2>
+        </div>
+        <button type="button" id="close-settings" aria-label="关闭设置">
+          ×
+        </button>
+      </div>
+      <div class="settings-toolbar">
+        <nav id="settings-tabs" role="tablist" aria-label="设置分类"></nav>
+        <input
+          id="settings-search"
+          type="search"
+          aria-label="查找设置"
+          placeholder="查找设置"
+          autocomplete="off"
+        />
+      </div>
+      <div id="settings-content"></div>
+    </dialog>
   </body>
 </html>

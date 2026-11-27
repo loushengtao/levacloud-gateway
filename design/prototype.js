@@ -19,15 +19,7 @@ const $ = (id) => document.getElementById(id);
 const preview = window.webkit?.messageHandlers?.panel;
 const query = new URLSearchParams(location.search);
 const scene = query.get("scene");
-const system = matchMedia("(prefers-color-scheme: dark)");
-// Read-only snapshot of the Levacloud model catalog. Live request statistics
-// below are fixtures, independent of the user's installed gateway and keys.
-const catalog = [
-  ["claude-opus-5-5", "Opus 5.5"],
-  ["claude-fable-5-2", "Fable 5.2"],
-  ["claude-sonnet-5-5", "Sonnet 5.5"],
-  ["claude-fable-5", "Fable 5"],
-];
+const { catalog } = pigeonPreferences;
 // The preview accepts only these public fixtures. Persist the fixture ID only.
 const demoKeys = {
   limited: "pigeon-demo-window-A7K2",
@@ -83,10 +75,7 @@ function renderBinding(editing) {
   message("");
   $("binding").hidden = !editing;
   $("usage-view").hidden = editing;
-  $("service-status").dataset.bound = String(!!boundProfile);
-  $("service-label").textContent = boundProfile ? "服务在线" : "待绑定";
   $("refresh").hidden = editing;
-  $("settings-toggle").hidden = editing;
   $("cancel-key").hidden = !boundProfile;
   $("binding-title").textContent = boundProfile
     ? "更换访问密钥"
@@ -94,7 +83,6 @@ function renderBinding(editing) {
   $("binding-note").textContent = boundProfile
     ? "当前密钥尾号 " + suffix() + "。新密钥验证成功后生效。"
     : "绑定一次，Claude Desktop 和 Claude Code CLI 共用这把密钥。";
-  toggleSettings(false);
   if (!editing) showQuota();
 }
 function writeDemo(id) {
@@ -210,27 +198,30 @@ function seconds(ms) {
 function shownTokens(value) {
   return compact.format(value).replace("K", "k");
 }
-const settings = $("settings");
 const trace = $("trace");
-function theme() {
-  const appearance = $("appearance").value;
-  document.documentElement.dataset.theme =
-    appearance === "system" ? (system.matches ? "dark" : "light") : appearance;
-}
 function announce(text) {
   $("feedback").textContent = "示例 · " + text;
 }
-function bar(title, percent, reset) {
+function bar(title, remainingPercent, reset) {
+  const prefs = pigeonPreferences.current();
+  const custom = prefs.quotaMode === "custom";
+  const used = custom && prefs.quotaMetric === "used";
+  const percent = used ? 100 - remainingPercent : remainingPercent;
+  const label = used ? "已用" : "剩余";
+  if (custom && prefs.resetTime === "off") reset = "";
   return (
     '<div class="quota-row"><div class="quota-label"><span class="period">' +
     title +
     '</span><span class="reset">' +
     reset +
-    "</span><strong>剩余 " +
+    "</span><strong>" +
+    label +
+    " " +
     percent +
     '%</strong></div><progress aria-label="' +
     title +
-    '剩余额度" value="' +
+    label +
+    '额度" value="' +
     percent +
     '" max="100"></progress></div>'
   );
@@ -239,17 +230,16 @@ function showQuota() {
   const wallet = boundProfile === "wallet";
   if (!boundProfile) return;
   $("key-name").textContent = "•••• " + suffix();
+  const p = pigeonPreferences.current();
+  const displayWindow = p.quotaMode === "custom" ? p.quotaWindow : "all";
   $("numbers").innerHTML = wallet
     ? '<div class="wallet-value">$268.40<small>USD 可用余额</small></div>'
-    : bar("5 小时", "62", "16:00 重置") + bar("7 天", "84", "周一 09:00 重置");
+    : (displayWindow !== "week" ? bar("5 小时", 62, "16:00 重置") : "") +
+      (displayWindow !== "five" ? bar("7 天", 84, "周一 09:00 重置") : "");
 }
 function toggleDetails(open) {
   trace.hidden = !open;
   $("last-toggle").setAttribute("aria-expanded", String(open));
-}
-function toggleSettings(open) {
-  settings.hidden = !open;
-  $("settings-toggle").setAttribute("aria-expanded", String(open));
 }
 function togglePanel(open) {
   if (!open && !$("binding").hidden) renderBinding(!boundProfile);
@@ -258,7 +248,11 @@ function togglePanel(open) {
 }
 function showRequest() {
   const r = records[client];
-  const usage = $("example").value === "unknown" ? null : r.usage;
+  const usage = scene === "unknown" ? null : r.usage;
+  const prefs = pigeonPreferences.current();
+  $("next-model").hidden = prefs.modelMode !== "custom";
+  $("next-model").textContent =
+    "新请求模型 · " + modelName(prefs[client + "Model"]);
   const input = usage ? usage.input + usage.read + usage.write : null;
   const contextRatio =
     input != null && r.capacity > 0 ? input / r.capacity : null;
@@ -339,40 +333,24 @@ for (const tab of document.querySelectorAll("[data-client]")) {
     $(next + "-tab").focus();
   };
 }
-$("catalog-count").textContent = catalog.length + " 个";
-for (const [id, label] of catalog) {
-  const li = document.createElement("li");
-  li.textContent = label;
-  li.title = id;
-  $("model-list").append(li);
-}
-$("example").value = scene === "unknown" ? "unknown" : "normal";
-$("example").onchange = showRequest;
-
-if (["dark", "light"].includes(query.get("theme")))
-  $("appearance").value = query.get("theme");
-theme();
 renderBinding(!boundProfile || scene === "replace");
 activateClient(query.get("client") === "cli" ? "cli" : "desktop");
 toggleDetails(scene === "pool" || query.get("detail") === "open");
-$("appearance").addEventListener("change", theme);
-system.addEventListener("change", theme);
+window.addEventListener("pigeon-preferences-changed", () => {
+  showQuota();
+  showRequest();
+});
 window.addEventListener("leva-preview-close", () => {
   if (!$("binding").hidden) renderBinding(!boundProfile);
 });
 $("last-toggle").onclick = () => toggleDetails(trace.hidden);
-$("settings-toggle").onclick = () => toggleSettings(settings.hidden);
+
 $("refresh").onclick = () => announce("额度刚刚更新");
 $("menu-item").onclick = () => togglePanel($("panel").hidden);
 document.addEventListener("keydown", (e) => {
-  if (e.key !== "Escape") return;
+  if (e.key !== "Escape" || $("settings-window").open) return;
   if (!$("binding").hidden && boundProfile) {
     $("cancel-key").click();
-    return;
-  }
-  if (!settings.hidden) {
-    toggleSettings(false);
-    $("settings-toggle").focus();
     return;
   }
   if (!trace.hidden) {
@@ -387,7 +365,7 @@ document.addEventListener("keydown", (e) => {
   togglePanel(false);
   $("menu-item").focus();
 });
-if (preview) {
+if (preview && !window.pigeonSeparateSettings) {
   new ResizeObserver(() =>
     preview.postMessage({
       height: Math.ceil($("panel").getBoundingClientRect().height),
@@ -395,6 +373,7 @@ if (preview) {
   ).observe($("panel"));
 } else {
   document.addEventListener("pointerdown", (e) => {
-    if (!e.target.closest("#panel,#menu-item")) togglePanel(false);
+    if (!$("settings-window").open && !e.target.closest("#panel,#menu-item"))
+      togglePanel(false);
   });
 }

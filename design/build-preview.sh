@@ -6,8 +6,9 @@ contents="$bundle/Contents"
 assets="$contents/Resources"
 mkdir -p "$contents/MacOS" "$assets/design/icons" "$assets/web"
 swiftc -O design/MenuPreview.swift -o "$contents/MacOS/PanelPreview"
-cp design/index.html design/prototype.css design/prototype.js "$assets/design/"
-cp design/icons/*.svg design/icons/pigeon-illustration.webp "$assets/design/icons/"
+cp design/index.html design/prototype.css design/prototype.js design/preferences.js design/settings.css design/settings.js design/preview-release.json "$assets/design/"
+cp design/icons/*.svg "$assets/design/icons/"
+if [ -f "$assets/design/icons/pigeon-illustration.webp" ]; then unlink "$assets/design/icons/pigeon-illustration.webp"; fi
 cp web/meridian.css "$assets/web/"
 # Render the native template and Finder icon from the same wing-bar silhouette.
 sips -s format png design/icons/pigeon.svg --out "$assets/pigeon-template.png" >/dev/null
@@ -39,8 +40,8 @@ cat > "$contents/Info.plist" <<'PLIST'
 <key>CFBundleDisplayName</key><string>Pigeon 设计预览</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleIconFile</key><string>Pigeon.icns</string>
-<key>CFBundleVersion</key><string>1</string>
-<key>CFBundleShortVersionString</key><string>1.0</string>
+<key>CFBundleVersion</key><string>2</string>
+<key>CFBundleShortVersionString</key><string>1.1</string>
 <key>LSUIElement</key><true/>
 </dict></plist>
 PLIST
