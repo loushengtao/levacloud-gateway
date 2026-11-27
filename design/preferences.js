@@ -49,7 +49,7 @@ const pigeonPreferences = (() => {
     );
   }
   function initial() {
-    if (native) return window.pigeonSavedPreferences;
+    if (native || window.pigeonLive) return window.pigeonSavedPreferences;
     try {
       return JSON.parse(localStorage.getItem(storageKey));
     } catch {
@@ -69,13 +69,16 @@ const pigeonPreferences = (() => {
     const accent = accents.find(([key]) => key === state.accent);
     root.style.setProperty("--accent", accent[dark ? 3 : 2]);
     root.style.setProperty("--pigeon-scale", String(Number(state.scale) / 100));
+    if (window.pigeonLive && native)
+      native.postMessage({ appearance: state.appearance });
     window.dispatchEvent(new Event("pigeon-preferences-changed"));
   }
   function set(key, value) {
     if (!values[key]?.includes(value)) return;
     if (key === "appearance") previewTheme = null;
     state = { ...state, [key]: value };
-    if (native) native.postMessage({ preferences: state });
+    if (window.pigeonLive) window.pigeonLive.savePreferences({ ...state });
+    else if (native) native.postMessage({ preferences: state });
     else
       try {
         localStorage.setItem(storageKey, JSON.stringify(state));

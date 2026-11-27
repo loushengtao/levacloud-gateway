@@ -1,94 +1,202 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-live="yes">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Levacloud Gateway</title>
-    <link rel="icon" href="/brand.svg" />
+    <title>Pigeon</title>
+    <link rel="icon" href="/ui/icons/pigeon.svg" />
     <link rel="stylesheet" href="/meridian.css" />
+    <link rel="stylesheet" href="/ui/prototype.css" />
+    <link rel="stylesheet" href="/ui/settings.css" />
     <link rel="stylesheet" href="/gateway.css" />
+    <script defer src="/runtime.js"></script>
+    <script defer src="/ui/preferences.js"></script>
     <script defer src="/gateway.js"></script>
+    <script defer src="/ui/settings.js"></script>
   </head>
   <body>
-    <header>
-      <div class="brand">
-        <img src="/brand.svg" width="31" height="31" alt="" />Levacloud
-        <span>Gateway</span>
-      </div>
-      <a href="https://levacloud.cc/sub2api/">工作台 ↗</a>
-    </header>
-    <main>
-      <section class="hero">
-        <div class="hero-copy">
-          <span class="connection" id="service">正在连接本机网关</span>
-          <h1>Claude 网关</h1>
-          <code id="address"></code>
-        </div>
-        <img class="coast" src="/coast.webp" alt="" />
-      </section>
-      <div class="workspace">
-        <section class="quota-area" aria-labelledby="quota-title">
-          <div class="section-head">
-            <h2 id="quota-title">额度概览</h2>
-            <button class="text" id="refresh" disabled>刷新额度</button>
-          </div>
-          <p id="freshness" class="muted" role="status">
-            绑定 Key 后显示供应商返回的额度。
-          </p>
-          <div id="quota-list"></div>
-          <div id="details" class="details"></div>
-        </section>
-        <aside>
-          <section class="card">
-            <div class="section-head">
-              <h2>供应商密钥</h2>
-              <span id="bound" class="tag">未绑定</span>
+    <div class="desktop">
+      <div class="anchor">
+        <main id="panel" aria-label="Pigeon 菜单栏面板">
+          <header>
+            <div class="wordmark">
+              <img class="pigeon-mark" src="/ui/icons/pigeon.svg" alt="" />
+              <h1>Pigeon</h1>
             </div>
-            <form id="key-form">
-              <label for="key">Levacloud API Key</label
-              ><input
-                id="key"
-                type="password"
-                spellcheck="false"
-                autocomplete="off"
-                placeholder="输入你的 API Key"
-                required
-              />
-              <div class="actions">
-                <button id="save" class="primary">验证并绑定</button
-                ><button type="button" id="remove" class="text" hidden>
-                  移除 Key
-                </button>
-              </div>
-              <button id="import" type="button" class="text" hidden>
-                沿用原 Magpie 的 Levacloud Key
+            <div class="actions">
+              <button
+                id="refresh"
+                class="icon-button"
+                aria-label="刷新额度"
+                title="刷新额度"
+              >
+                <span data-symbol="refresh"></span>
               </button>
-            </form>
-            <p id="key-msg" class="hint" role="status">
-              密钥保存在本机，仅发送至 Levacloud。
-            </p>
-          </section>
-          <section class="card clients">
-            <h2>客户端接入</h2>
-            <div class="client">
-              <strong>Claude Desktop</strong>
-              <p>在专属配置中打开桌面客户端。</p>
-              <button id="desktop" disabled>打开 Desktop ↗</button>
+              <button
+                id="settings-toggle"
+                class="icon-button"
+                aria-label="Pigeon 设置"
+                aria-haspopup="dialog"
+                aria-controls="settings-window"
+                title="Pigeon 设置 (⌘,)"
+              >
+                <span data-symbol="settings"></span>
+              </button>
             </div>
-            <div class="client">
-              <strong>Claude Code CLI</strong>
-              <p>在项目终端运行</p>
-              <div class="command">
-                <code>levacloud claude</code
-                ><button class="text" id="copy" aria-label="复制 CLI 命令">
-                  复制
+          </header>
+          <section hidden id="binding" aria-labelledby="binding-title">
+            <h2 id="binding-title">绑定访问密钥</h2>
+            <p id="binding-note">
+              绑定一次，Claude Desktop 和 Claude Code CLI 共用这把密钥。
+            </p>
+            <form id="key-form">
+              <div class="form-label">
+                <label for="candidate-key">API Key</label
+                ><button type="button" class="quiet-action" id="import" hidden>
+                  从 Magpie 导入
                 </button>
               </div>
-            </div>
-            <p class="hint" id="client-msg" aria-live="polite"></p>
+              <input
+                id="candidate-key"
+                type="password"
+                autocomplete="off"
+                autocapitalize="none"
+                spellcheck="false"
+                placeholder="粘贴你的 API Key"
+                aria-describedby="form-status"
+              />
+              <p id="form-status" role="status"></p>
+              <div class="form-actions">
+                <button type="button" id="forget-key" hidden>移除密钥</button>
+                <button type="submit" id="commit-key">验证并绑定</button
+                ><button type="button" id="cancel-key" hidden>取消</button>
+              </div>
+            </form>
           </section>
-        </aside>
+          <div id="usage-view" hidden>
+            <div class="client-tabs" role="tablist" aria-label="查看客户端用量">
+              <button
+                type="button"
+                role="tab"
+                id="desktop-tab"
+                aria-controls="client-report"
+                aria-selected="true"
+                data-client="desktop"
+              >
+                <img src="/ui/icons/claude-desktop.svg" alt="" />Claude Desktop
+              </button>
+              <button
+                type="button"
+                role="tab"
+                id="cli-tab"
+                aria-controls="client-report"
+                aria-selected="false"
+                tabindex="-1"
+                data-client="cli"
+              >
+                <img src="/ui/icons/claude-code.svg" alt="" />Claude Code CLI
+              </button>
+            </div>
+            <section
+              class="report"
+              id="client-report"
+              role="tabpanel"
+              aria-labelledby="desktop-tab"
+            >
+              <div class="section-line">
+                <h2>最近一次请求</h2>
+                <span id="model-time"></span>
+              </div>
+              <p id="next-model" hidden></p>
+              <div class="metrics">
+                <div class="metric">
+                  <h3>上下文窗口</h3>
+                  <p class="reading">
+                    <strong id="context-used"></strong
+                    ><span id="context-max"></span>
+                  </p>
+                  <progress
+                    class="context-meter"
+                    id="context-meter"
+                    max="100"
+                    aria-label="本次输入占上下文窗口比例"
+                  ></progress>
+                  <p class="caption" id="context-note"></p>
+                </div>
+                <div class="metric">
+                  <h3>缓存命中率</h3>
+                  <p class="reading"><strong id="hit-rate"></strong></p>
+                  <progress
+                    id="hit-meter"
+                    max="100"
+                    aria-label="本次输入 token 缓存命中率"
+                  ></progress>
+                  <p class="caption" id="cache-note"></p>
+                </div>
+              </div>
+            </section>
+            <section class="quota" aria-labelledby="quota-heading">
+              <div class="section-line">
+                <h2 id="quota-heading">我的 Key 额度</h2>
+                <div class="key-meta">
+                  <span id="key-name"></span
+                  ><button type="button" id="replace-key" class="quiet-action">
+                    更换密钥
+                  </button>
+                </div>
+              </div>
+              <div id="numbers"></div>
+              <p id="quota-status" role="status"></p>
+            </section>
+            <section class="last">
+              <button
+                id="last-toggle"
+                class="last-toggle"
+                aria-expanded="false"
+                aria-controls="trace"
+              >
+                <span class="last-title">请求明细</span
+                ><span class="last-summary" id="last-summary"></span
+                ><span class="disclosure" data-symbol="chevron"></span>
+              </button>
+              <div id="trace" hidden></div>
+            </section>
+          </div>
+          <div id="client-actions" hidden>
+            <button id="launch-client" class="client-launch">
+              打开 Claude Desktop</button
+            ><code id="cli-command" hidden>pigeon claude</code>
+          </div>
+          <footer>
+            <span class="gateway-status"
+              ><i></i><code>127.0.0.1:3426</code></span
+            ><span id="feedback" role="status"></span>
+          </footer>
+        </main>
       </div>
-    </main>
+    </div>
+    <dialog id="settings-window" aria-labelledby="settings-heading">
+      <div class="settings-bar">
+        <div class="settings-name">
+          <img class="pigeon-mark" src="/ui/icons/pigeon.svg" alt="" />
+          <h2 id="settings-heading">Pigeon 设置</h2>
+        </div>
+        <button type="button" id="close-settings" aria-label="关闭设置">
+          ×
+        </button>
+      </div>
+      <div class="settings-toolbar">
+        <nav id="settings-tabs" role="tablist" aria-label="设置分类"></nav>
+        <input
+          id="settings-search"
+          type="search"
+          aria-label="查找设置"
+          placeholder="查找设置"
+          autocomplete="off"
+        />
+      </div>
+      <div id="settings-content"></div>
+      <p id="save-status" role="status"></p>
+    </dialog>
   </body>
 </html>

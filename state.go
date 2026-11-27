@@ -16,9 +16,12 @@ type credentials struct {
 	Key   string `json:"providerKey,omitempty"`
 }
 type store struct {
-	mu    sync.RWMutex
-	dir   string
-	value credentials
+	mu         sync.RWMutex
+	dir        string
+	value      credentials
+	prefs      map[string]string
+	generation uint64
+	records    map[string]requestRecord
 }
 
 func randomToken() string {
@@ -66,6 +69,9 @@ func loadStore(dir string, create bool) (*store, error) {
 			err = fmt.Errorf("本地凭据文件不完整")
 		}
 	}
+	if err == nil {
+		err = s.readPreferences()
+	}
 	return s, err
 }
 func (s *store) snapshot() credentials { s.mu.RLock(); defer s.mu.RUnlock(); return s.value }
@@ -76,6 +82,10 @@ func (s *store) setKey(key string) error {
 	next.Key = key
 	if err := privateJSON(filepath.Join(s.dir, "credentials.json"), next); err != nil {
 		return err
+	}
+	if s.value.Key != key {
+		s.generation++
+		s.records = nil
 	}
 	s.value = next
 	return nil

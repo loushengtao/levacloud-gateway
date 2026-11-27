@@ -102,9 +102,9 @@ func launchCLI(s *store, args []string) error {
 	}
 	c := s.snapshot()
 	if c.Key == "" {
-		return errors.New("请先打开 Levacloud Gateway 并绑定 Key")
+		return errors.New("请先打开 Pigeon 并绑定 Key")
 	}
-	path, err := cliSettings(s.dir, baseURL, c.Token)
+	path, err := cliSettings(s.dir, baseURL, clientToken(c.Token, "cli"))
 	if err != nil {
 		return err
 	}

@@ -1,36 +1,28 @@
-# Levacloud Gateway
+# Pigeon
 
-Levacloud 的 macOS 专属网关，供 Claude Desktop 和 Claude Code CLI 共用一个 Levacloud API Key。网关仅监听 `127.0.0.1:3426`，唯一上游为 `https://levacloud.cc/sub2api`。应用使用官网的 Meridian 设计、品牌图标和深浅主题。
+Pigeon 是 Claude Desktop 和 Claude Code CLI 共用的 macOS 菜单栏网关。唯一上游为 Levacloud Sub2API，本机地址为 `127.0.0.1:3426`。在[私有仓库发布页](https://github.com/loushengtao/levacloud-gateway/releases/latest)下载 Apple 芯片版，将 Pigeon.app 拖入「应用程序」并打开。
 
-## 安装和使用
+## 开始使用
 
-在装有 Go 1.25 或更高版本及 Xcode Command Line Tools 的 Mac 上执行
+在菜单栏点鸽子图标。首次使用时绑定 Levacloud API Key，之后可在「我的 Key 额度」更换密钥。升级会读取旧版保存在 `~/Library/Application Support/Levacloud Gateway/` 的配置。此目录中凭据文件权限为 0600。
 
-```sh
-make install
-open -a "Levacloud Gateway"
-```
+- **Claude Desktop** 选择 Desktop 标签，点击「打开 Claude Desktop」。专属 3P 配置独立保存在原有目录。
+- **Claude Code CLI** 在 CLI 标签复制启动命令，在项目目录运行。开发安装提供 `pigeon claude`、`pigeon quota`，原命令 `levacloud` 继续可用。
+- **请求统计** 在客户端第一次通过 Pigeon 发起请求后显示。面板分别显示最近完成的请求，包括上下文输入、缓存命中率、响应状态及耗时。数值来自实际 JSON 或 SSE 回复；供应商缺少用量字段时显示未知。窗口容量使用目录中已知模型的标称值。最近请求的统计仅保留在内存中。
+- **额度** 来自 `/v1/usage`。面板显示 Key 限额、套餐共享窗口或钱包余额。绑定密钥时先验证再保存；本机客户端凭据由 Pigeon 生成。
+- **设置** 点齿轮或按 ⌘,。预设与自定义模型分别应用于 Desktop 与 CLI 的新请求。通用 Anthropic 调用方可继续使用原有本机令牌。版本检查使用已登录的 GitHub CLI 查询私有 Releases，也可直接打开发布页手动下载。
 
-在「供应商密钥」中输入 Levacloud Key 并选择「验证并绑定」。原 Magpie 已经配置 Levacloud 时，也可以点击「沿用原 Magpie 的 Levacloud Key」。迁移仅接受与固定上游完全匹配的密钥。关闭窗口后网关继续运行，可从 Dock 重新打开，按 ⌘Q 退出。
+## 本地构建
 
-- **Claude Desktop** 在窗口里选择「打开 Desktop」。应用会用独立的 Levacloud 第三方配置启动已安装的 Claude.app。
-- **Claude Code CLI** 在项目目录运行 `levacloud claude`。原有的 `claude` 命令仍使用自己的配置。`levacloud claude` 支持继续传入 CLI 参数。
-- **额度查询** 可在窗口手动刷新，窗口可见时每分钟更新。在终端用 `levacloud quota` 即时查询。命令安装于 `~/.local/bin`。
-
-## 配额与本机数据
-
-数据来自 Sub2API 的 `GET /v1/usage`。Key 单独限额显示 USD 已用、上限、剩余以及服务商返回的重置时间。支持 5 小时、7 天、1 天与总额度。套餐级限额标为「套餐共享」，钱包余额单独显示。缺少的窗口显示「供应商未返回」，查询失败时注明上次成功读取的时间。
-
-上游 Key 和随机本机客户端令牌保存在 `~/Library/Application Support/Levacloud Gateway/credentials.json`（权限 0600）。Claude 客户端仅拿到本机令牌。管理窗口的授权每次启动重新生成。更换密钥时，先向 Levacloud 验证成功，再原子替换旧密钥。
-
-## 开发
+需要 macOS、Go 1.25 或更高版本以及 Xcode Command Line Tools。
 
 ```sh
 make test
 go vet ./...
-make app
+make install
+open /Applications/Pigeon.app
 ```
 
-产物为 `dist/Levacloud Gateway.app`，使用本地 ad-hoc 签名。网关转发 Anthropic 消息、SSE、token 计数、模型列表和 Key 用量。macOS 窗口由 AppKit 与 WebKit 提供。测试覆盖消息流式到达、429、密钥轮换、配额缺失与耗尽，以及 Desktop / CLI 专属配置。
+`make app` 产出 `dist/Pigeon.app`。构建脚本默认本地签名，发布构建可指定 `SIGN_ID='Developer ID Application'`。首次启动仅监听本机回环地址。菜单栏右键可退出网关。
 
-此版本沿用 [Magpie](https://github.com/yetone/magpie/tree/8da9dd851960d784378598f810551115fad5d4ac) 的 Claude Desktop 独立 3P 配置、CLI 启动配置和 Sub2API 额度窗口处理方式。上游 MIT 声明见 [LICENSE.magpie](LICENSE.magpie)。Manrope 的授权见 [字体许可证](web/Manrope-LICENSE.txt)。
+经典小面板、Claude Desktop 独立配置与 CLI 启动方式参考 [Magpie](https://github.com/yetone/magpie)；MIT 声明见 [LICENSE.magpie](LICENSE.magpie)。[独立交互设计稿](design/README.md)使用隔离的示例数据。

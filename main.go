@@ -23,11 +23,11 @@ func run() error {
 	args := os.Args[1:]
 	if len(args) > 0 && !strings.HasPrefix(args[0], "-psn_") {
 		if args[0] != "claude" && args[0] != "quota" {
-			return errors.New("用法：levacloud [claude [参数…] | quota]")
+			return errors.New("用法：pigeon [claude [参数…] | quota]")
 		}
 		s, err := loadStore(dir, false)
 		if err != nil {
-			return errors.New("请先打开 Levacloud Gateway 应用初始化本机网关")
+			return errors.New("请先打开 Pigeon初始化本机网关")
 		}
 		if args[0] == "claude" {
 			return launchCLI(s, args[1:])
@@ -88,7 +88,7 @@ func run() error {
 		configRoot = filepath.Join(home, ".config")
 	}
 	svc.importPath = filepath.Join(configRoot, "magpie", "providers.json")
-	svc.openDesktop = func() error { return launchDesktop(dir, baseURL, s.snapshot().Token) }
+	svc.openDesktop = func() error { return launchDesktop(dir, baseURL, clientToken(s.snapshot().Token, "desktop")) }
 	server := localServer(svc.handler())
 	go server.Serve(l)
 	showWindow(baseURL + "/#" + svc.admin)

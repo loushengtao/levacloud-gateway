@@ -1,13 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-<key>CFBundleExecutable</key><string>levacloud</string>
-<key>CFBundleName</key><string>Levacloud Gateway</string>
+<key>CFBundleExecutable</key><string>pigeon</string>
+<key>CFBundleName</key><string>Pigeon</string>
+<key>CFBundleDisplayName</key><string>Pigeon</string>
 <key>CFBundleIdentifier</key><string>cc.levacloud.gateway</string>
-<key>CFBundleIconFile</key><string>Gateway.icns</string>
+<key>CFBundleIconFile</key><string>Pigeon.icns</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>0.1.0</string>
-<key>CFBundleVersion</key><string>1</string>
+<key>CFBundleShortVersionString</key><string>1.2.0</string>
+<key>CFBundleVersion</key><string>3</string>
+<key>LSUIElement</key><true/>
+<key>LSMinimumSystemVersion</key><string>13.0</string>
 <key>NSHighResolutionCapable</key><true/>
 <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
 </dict></plist>

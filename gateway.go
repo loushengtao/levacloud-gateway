@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"io"
 	"io/fs"
+	"maps"
 	"net/http"
 	"net/http/httputil"
 	"net/url"
@@ -18,7 +19,7 @@ const upstream = "https://levacloud.cc/sub2api"
 const address = "127.0.0.1:3426"
 const baseURL = "http://" + address
 
-//go:embed web
+//go:embed web design/prototype.css design/settings.css design/preferences.js design/settings.js design/icons/*.svg
 var assets embed.FS
 
 type service struct {
@@ -57,8 +58,10 @@ func (s *service) handler() http.Handler {
 		}
 		files.ServeHTTP(w, r)
 	})
+	shared, _ := fs.Sub(assets, "design")
+	m.Handle("GET /ui/", http.StripPrefix("/ui/", http.FileServer(http.FS(shared))))
 	m.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
-		jsonOut(w, 200, map[string]string{"name": "Levacloud Gateway", "status": "ok"})
+		jsonOut(w, 200, map[string]string{"name": "Pigeon", "status": "ok", "version": version})
 	})
 	for _, pattern := range []string{"GET /v1/models", "POST /v1/messages", "POST /v1/messages/count_tokens", "GET /v1/usage"} {
 		m.HandleFunc(pattern, s.relay)
@@ -71,7 +74,7 @@ func (s *service) handler() http.Handler {
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("Referrer-Policy", "no-referrer")
-		w.Header().Set("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'")
+		w.Header().Set("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'")
 		if r.Host != s.host {
 			problem(w, 403, "permission_error", "仅支持本机访问")
 			return
@@ -80,14 +83,26 @@ func (s *service) handler() http.Handler {
 	})
 }
 func (s *service) relay(w http.ResponseWriter, r *http.Request) {
-	c := s.store.snapshot()
-	if !matches(r.Header.Get("X-Api-Key"), c.Token) && !matches(r.Header.Get("Authorization"), "Bearer "+c.Token) {
+	s.store.mu.RLock()
+	c, generation := s.store.value, s.store.generation
+	s.store.mu.RUnlock()
+	id, ok := identify(r, c.Token)
+	if !ok {
 		problem(w, 401, "authentication_error", "需要本机客户端凭据")
 		return
 	}
 	if c.Key == "" {
-		problem(w, 503, "api_error", "请先在 Levacloud Gateway 中绑定 Key")
+		problem(w, 503, "api_error", "请先在 Pigeon 中绑定 Key")
 		return
+	}
+	start := time.Now()
+	model := ""
+	if r.Method == "POST" && id != "" {
+		model = s.store.effectiveModel(id)
+		if err := applyModel(r, model); err != nil {
+			problem(w, 400, "invalid_request_error", err.Error())
+			return
+		}
 	}
 	proxy := httputil.ReverseProxy{
 		Rewrite: func(p *httputil.ProxyRequest) {
@@ -115,9 +130,15 @@ func (s *service) relay(w http.ResponseWriter, r *http.Request) {
 				resp.Body = io.NopCloser(strings.NewReader(`{"type":"error","error":{"type":"api_error","message":"Unexpected provider redirect"}}`))
 				resp.ContentLength = -1
 			}
+			if id != "" && r.URL.Path == "/v1/messages" {
+				s.store.observe(resp, id, model, generation, start)
+			}
 			return nil
 		},
 		ErrorHandler: func(w http.ResponseWriter, r *http.Request, err error) {
+			if id != "" && r.URL.Path == "/v1/messages" {
+				s.store.remember(id, generation, requestRecord{Started: start, Status: 502, Requested: model, Duration: time.Since(start).Milliseconds()})
+			}
 			problem(w, 502, "api_error", "无法连接 Levacloud")
 		},
 		Transport: s.client.Transport,
@@ -127,14 +148,40 @@ func (s *service) relay(w http.ResponseWriter, r *http.Request) {
 
 func (s *service) console(w http.ResponseWriter, r *http.Request) {
 	if !matches(r.Header.Get("Authorization"), "Bearer "+s.admin) || (r.Header.Get("Origin") != "" && r.Header.Get("Origin") != "http://"+s.host) {
-		problem(w, 403, "permission_error", "请从 Levacloud Gateway 应用打开控制台")
+		problem(w, 403, "permission_error", "请从 Pigeon 应用打开面板")
 		return
 	}
 	c := s.store.snapshot()
 	switch r.Method + " " + r.URL.Path {
 	case "GET /console/state":
 		_, err := os.Stat(s.importPath)
-		jsonOut(w, 200, map[string]any{"bound": c.Key != "", "base": "http://" + s.host, "canImport": err == nil})
+		s.store.mu.RLock()
+		c = s.store.value
+		suffix := ""
+		if len(c.Key) > 4 {
+			suffix = c.Key[len(c.Key)-4:]
+		}
+		prefs, records, generation := maps.Clone(s.store.prefs), maps.Clone(s.store.records), s.store.generation
+		s.store.mu.RUnlock()
+		jsonOut(w, 200, map[string]any{"bound": c.Key != "", "suffix": suffix, "base": "http://" + s.host, "canImport": err == nil, "version": version, "preferences": prefs, "records": records, "generation": generation})
+	case "POST /console/preferences":
+		var prefs map[string]string
+		if json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&prefs) != nil || prefs == nil || !validPreferences(prefs) {
+			problem(w, 400, "invalid_request_error", "偏好设置无效")
+			return
+		}
+		if err := s.store.savePreferences(prefs); err != nil {
+			problem(w, 500, "api_error", "偏好保存失败")
+			return
+		}
+		w.WriteHeader(204)
+	case "GET /console/update":
+		tag, err := latestRelease(r.Context())
+		if err != nil {
+			problem(w, 503, "api_error", err.Error())
+			return
+		}
+		jsonOut(w, 200, map[string]any{"tag": tag, "newer": newer(tag)})
 	case "POST /console/key":
 		var in struct {
 			Key string `json:"key"`

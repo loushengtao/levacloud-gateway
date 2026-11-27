@@ -1,17 +1,19 @@
-APP := dist/Levacloud Gateway.app
+APP := dist/Pigeon.app
 APPS ?= /Applications
 BINDIR ?= $(HOME)/.local/bin
-
+SIGN_ID ?= -
 .PHONY: app test install
 app:
 	@mkdir -p "$(APP)/Contents/MacOS" "$(APP)/Contents/Resources"
-	go build -trimpath -o "$(APP)/Contents/MacOS/levacloud" .
+	MACOSX_DEPLOYMENT_TARGET=13.0 CGO_CFLAGS="-O2 -mmacosx-version-min=13.0" CGO_LDFLAGS="-O2 -mmacosx-version-min=13.0" go build -trimpath -o "$(APP)/Contents/MacOS/pigeon" .
 	cp macos/Info.plist "$(APP)/Contents/Info.plist"
-	cp macos/Gateway.icns "$(APP)/Contents/Resources/Gateway.icns"
-	codesign --force --sign - "$(APP)"
+	sh macos/build-icons.sh "$(APP)/Contents/Resources"
+	codesign --force --options runtime --sign "$(SIGN_ID)" "$(APP)"
+	codesign --verify --deep --strict "$(APP)"
 test:
 	go test -race ./...
 install: app
 	@mkdir -p "$(APPS)" "$(BINDIR)"
-	ditto "$(APP)" "$(APPS)/Levacloud Gateway.app"
-	ln -sfn "$(APPS)/Levacloud Gateway.app/Contents/MacOS/levacloud" "$(BINDIR)/levacloud"
+	ditto "$(APP)" "$(APPS)/Pigeon.app"
+	ln -sfn "$(APPS)/Pigeon.app/Contents/MacOS/pigeon" "$(BINDIR)/pigeon"
+	ln -sfn "$(APPS)/Pigeon.app/Contents/MacOS/pigeon" "$(BINDIR)/levacloud"

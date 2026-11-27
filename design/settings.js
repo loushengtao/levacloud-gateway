@@ -222,7 +222,12 @@
           "当前版本",
           "Pigeon " + installed.version + " (" + installed.build + ")",
         ],
-        ["更新来源", "内置预览版本清单"],
+        [
+          "更新来源",
+          window.pigeonLive
+            ? '<button type="button" id="open-releases" class="utility-button">GitHub 私有发布页 ↗</button>'
+            : "内置预览版本清单",
+        ],
         [
           "版本检查",
           '<button type="button" id="check-update" class="utility-button" ' +
@@ -296,20 +301,31 @@
     updateState = "";
     render();
     try {
-      let release = window.pigeonPreviewRelease;
-      if (!release) {
-        const res = await fetch("preview-release.json", { cache: "no-store" });
-        if (!res.ok) throw Error();
-        release = await res.json();
+      if (window.pigeonLive) {
+        const result = await window.pigeonLive.api("update");
+        updateState = result.newer
+          ? "可下载新版 " + result.tag + "。"
+          : "已是最新版本（" + installed.version + "）。";
+      } else {
+        let release = window.pigeonPreviewRelease;
+        if (!release) {
+          const res = await fetch("preview-release.json", {
+            cache: "no-store",
+          });
+          if (!res.ok) throw Error();
+          release = await res.json();
+        }
+        if (!Number.isSafeInteger(release.build) || !release.version)
+          throw Error();
+        updateState =
+          release.build > installed.build
+            ? "发现预览版 " + release.version + " (" + release.build + ")。"
+            : "当前已是清单中的最新预览版。";
       }
-      if (!Number.isSafeInteger(release.build) || !release.version)
-        throw Error();
-      updateState =
-        release.build > installed.build
-          ? "发现预览版 " + release.version + " (" + release.build + ")。"
-          : "当前已是清单中的最新预览版。";
-    } catch {
-      updateState = "无法读取预览版本清单，请重试。";
+    } catch (err) {
+      updateState = window.pigeonLive
+        ? err.message
+        : "无法读取预览版本清单，请重试。";
     }
     checking = false;
     render();
@@ -357,6 +373,15 @@
     const target = e.target.closest("button");
     if (target?.dataset.tab) choose(target.dataset.tab);
     if (target?.id === "check-update") checkUpdate();
+    if (target?.id === "open-releases") {
+      if (native) native.postMessage({ openReleases: true });
+      else
+        window.open(
+          "https://github.com/loushengtao/levacloud-gateway/releases/latest",
+          "_blank",
+          "noopener",
+        );
+    }
   });
   dialog.addEventListener("change", (e) => {
     if (e.target.dataset.pref)
