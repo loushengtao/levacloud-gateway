@@ -34,7 +34,9 @@
             <div class="wordmark">
               <span data-symbol="cloud"></span>
               <h1>Levacloud</h1>
-              <span class="service-status"><i></i>Leva 正在服务</span>
+              <span class="service-status" id="service-status"
+                ><i></i><span id="service-label">待绑定</span></span
+              >
             </div>
             <div class="actions">
               <button
@@ -57,114 +59,142 @@
               </button>
             </div>
           </header>
-          <div id="settings" hidden>
-            <label
-              >示例 Key
-              <select id="billing">
-                <option value="limited">时段额度</option>
-                <option value="wallet">钱包计费</option>
-              </select></label
-            >
-            <label
-              >外观
-              <select id="appearance">
-                <option value="system">跟随系统</option>
-                <option value="light">浅色</option>
-                <option value="dark">深色</option>
-              </select></label
-            >
-            <label
-              >数据示例
-              <select id="example">
-                <option value="normal">正常应答</option>
-                <option value="unknown">用量未返回</option>
-              </select></label
-            >
-            <details id="catalog">
-              <summary>默认模型列表 <span id="catalog-count"></span></summary>
-              <ul id="model-list"></ul>
-            </details>
-          </div>
-          <div class="client-tabs" role="tablist" aria-label="查看客户端用量">
-            <button
-              type="button"
-              role="tab"
-              id="desktop-tab"
-              aria-controls="client-report"
-              aria-selected="true"
-              data-client="desktop"
-            >
-              <img src="icons/claude-desktop.svg" alt="" />Claude Desktop
-            </button>
-            <button
-              type="button"
-              role="tab"
-              id="cli-tab"
-              aria-controls="client-report"
-              aria-selected="false"
-              tabindex="-1"
-              data-client="cli"
-            >
-              <img src="icons/claude-code.svg" alt="" />Claude Code CLI
-            </button>
-          </div>
-          <section
-            class="report"
-            id="client-report"
-            role="tabpanel"
-            aria-labelledby="desktop-tab"
-          >
-            <div class="section-line">
-              <h2>最近一次请求</h2>
-              <span id="model-time"></span>
-            </div>
-            <div class="metrics">
-              <div class="metric">
-                <h3>上下文窗口</h3>
-                <p class="reading">
-                  <strong id="context-used"></strong
-                  ><span id="context-max"></span>
-                </p>
-                <progress
-                  class="context-meter"
-                  id="context-meter"
-                  max="100"
-                  aria-label="本次输入占上下文窗口比例"
-                ></progress>
-                <p class="caption" id="context-note"></p>
+          <section id="binding" aria-labelledby="binding-title">
+            <h2 id="binding-title">绑定 Leva 密钥</h2>
+            <p id="binding-note">
+              绑定一次，Claude Desktop 和 Claude Code CLI 共用这把密钥。
+            </p>
+            <form id="key-form">
+              <div class="form-label">
+                <label for="candidate-key">Leva API Key</label
+                ><button type="button" class="quiet-action" id="fill-demo">
+                  填入示例密钥
+                </button>
               </div>
-              <div class="metric">
-                <h3>缓存命中率</h3>
-                <p class="reading"><strong id="hit-rate"></strong></p>
-                <progress
-                  id="hit-meter"
-                  max="100"
-                  aria-label="本次输入 token 缓存命中率"
-                ></progress>
-                <p class="caption" id="cache-note"></p>
+              <input
+                id="candidate-key"
+                type="password"
+                autocomplete="off"
+                autocapitalize="none"
+                spellcheck="false"
+                placeholder="输入示例密钥"
+                aria-describedby="form-status"
+              />
+              <p id="form-status" role="status"></p>
+              <div class="form-actions">
+                <button type="submit" id="commit-key">验证并绑定</button
+                ><button type="button" id="cancel-key" hidden>取消</button>
               </div>
-            </div>
+            </form>
           </section>
-          <section class="quota" aria-labelledby="quota-heading">
-            <div class="section-line">
-              <h2 id="quota-heading">我的 Key 额度</h2>
-              <span id="key-name"></span>
+          <div id="usage-view" hidden>
+            <div id="settings" hidden>
+              <label
+                >外观
+                <select id="appearance">
+                  <option value="system">跟随系统</option>
+                  <option value="light">浅色</option>
+                  <option value="dark">深色</option>
+                </select></label
+              >
+              <label
+                >数据示例
+                <select id="example">
+                  <option value="normal">正常应答</option>
+                  <option value="unknown">用量未返回</option>
+                </select></label
+              >
+              <details id="catalog">
+                <summary>默认模型列表 <span id="catalog-count"></span></summary>
+                <ul id="model-list"></ul>
+              </details>
             </div>
-            <div id="numbers"></div>
-          </section>
-          <section class="last">
-            <button
-              id="last-toggle"
-              class="last-toggle"
-              aria-expanded="false"
-              aria-controls="trace"
+            <div class="client-tabs" role="tablist" aria-label="查看客户端用量">
+              <button
+                type="button"
+                role="tab"
+                id="desktop-tab"
+                aria-controls="client-report"
+                aria-selected="true"
+                data-client="desktop"
+              >
+                <img src="icons/claude-desktop.svg" alt="" />Claude Desktop
+              </button>
+              <button
+                type="button"
+                role="tab"
+                id="cli-tab"
+                aria-controls="client-report"
+                aria-selected="false"
+                tabindex="-1"
+                data-client="cli"
+              >
+                <img src="icons/claude-code.svg" alt="" />Claude Code CLI
+              </button>
+            </div>
+            <section
+              class="report"
+              id="client-report"
+              role="tabpanel"
+              aria-labelledby="desktop-tab"
             >
-              <span class="last-title">请求明细</span
-              ><span class="last-summary" id="last-summary"></span
-              ><span class="disclosure" data-symbol="chevron"></span>
-            </button>
-            <div id="trace" hidden></div>
-          </section>
+              <div class="section-line">
+                <h2>最近一次请求</h2>
+                <span id="model-time"></span>
+              </div>
+              <div class="metrics">
+                <div class="metric">
+                  <h3>上下文窗口</h3>
+                  <p class="reading">
+                    <strong id="context-used"></strong
+                    ><span id="context-max"></span>
+                  </p>
+                  <progress
+                    class="context-meter"
+                    id="context-meter"
+                    max="100"
+                    aria-label="本次输入占上下文窗口比例"
+                  ></progress>
+                  <p class="caption" id="context-note"></p>
+                </div>
+                <div class="metric">
+                  <h3>缓存命中率</h3>
+                  <p class="reading"><strong id="hit-rate"></strong></p>
+                  <progress
+                    id="hit-meter"
+                    max="100"
+                    aria-label="本次输入 token 缓存命中率"
+                  ></progress>
+                  <p class="caption" id="cache-note"></p>
+                </div>
+              </div>
+            </section>
+            <section class="quota" aria-labelledby="quota-heading">
+              <div class="section-line">
+                <h2 id="quota-heading">我的 Key 额度</h2>
+                <div class="key-meta">
+                  <span id="key-name"></span
+                  ><button type="button" id="replace-key" class="quiet-action">
+                    更换密钥
+                  </button>
+                </div>
+              </div>
+              <div id="numbers"></div>
+            </section>
+            <section class="last">
+              <button
+                id="last-toggle"
+                class="last-toggle"
+                aria-expanded="false"
+                aria-controls="trace"
+              >
+                <span class="last-title">请求明细</span
+                ><span class="last-summary" id="last-summary"></span
+                ><span class="disclosure" data-symbol="chevron"></span>
+              </button>
+              <div id="trace" hidden></div>
+            </section>
+          </div>
           <footer>
             <span class="gateway-status"
               ><i></i><code>127.0.0.1:3426</code></span

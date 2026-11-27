@@ -30,6 +30,147 @@ const catalog = [
   ["claude-sonnet-5-5", "Sonnet 5.5"],
   ["claude-fable-5", "Fable 5"],
 ];
+// The preview accepts only these public fixtures. Persist the fixture ID only.
+const demoKeys = {
+  limited: "leva-demo-window-A7K2",
+  wallet: "leva-demo-wallet-B9M4",
+};
+const preference = "leva-preview-bound-key-v1";
+function savedDemo() {
+  let value = window.levaDemoProfile;
+  if (!preview) {
+    try {
+      value = localStorage.getItem(preference);
+    } catch {
+      /* Optional for file previews. */
+    }
+  }
+  return Object.hasOwn(demoKeys, value) ? value : null;
+}
+let boundProfile = savedDemo();
+if (scene === "bind") boundProfile = null;
+if (scene === "wallet") boundProfile = "wallet";
+if (
+  !boundProfile &&
+  (["replace", "limited", "unknown", "pool"].includes(scene) ||
+    query.has("client") ||
+    query.has("detail"))
+)
+  boundProfile = "limited";
+let validationTimer;
+const keyInput = $("candidate-key");
+function suffix() {
+  return demoKeys[boundProfile].slice(-4);
+}
+function message(text, isError = false) {
+  $("form-status").textContent = text;
+  $("form-status").dataset.error = String(isError);
+  keyInput.setAttribute("aria-invalid", String(isError));
+}
+function setPending(busy) {
+  keyInput.disabled = busy;
+  $("fill-demo").disabled = busy;
+  $("commit-key").disabled = busy;
+  $("key-form").setAttribute("aria-busy", String(busy));
+  $("commit-key").textContent = busy
+    ? "验证中…"
+    : boundProfile
+      ? "验证并更换"
+      : "验证并绑定";
+}
+function renderBinding(editing) {
+  clearTimeout(validationTimer);
+  keyInput.value = "";
+  setPending(false);
+  message("");
+  $("binding").hidden = !editing;
+  $("usage-view").hidden = editing;
+  $("service-status").dataset.bound = String(!!boundProfile);
+  $("service-label").textContent = boundProfile ? "Leva 正在服务" : "待绑定";
+  $("refresh").hidden = editing;
+  $("settings-toggle").hidden = editing;
+  $("cancel-key").hidden = !boundProfile;
+  $("binding-title").textContent = boundProfile
+    ? "更换 Leva 密钥"
+    : "绑定 Leva 密钥";
+  $("binding-note").textContent = boundProfile
+    ? "当前密钥尾号 " + suffix() + "。新密钥验证成功后生效。"
+    : "绑定一次，Claude Desktop 和 Claude Code CLI 共用这把密钥。";
+  toggleSettings(false);
+  if (!editing) showQuota();
+}
+function writeDemo(id) {
+  if (preview) preview.postMessage({ demoProfile: id });
+  else {
+    try {
+      localStorage.setItem(preference, id);
+    } catch {
+      /* Keep this session usable. */
+    }
+  }
+  // After binding via an onboarding link, reload should show the bound state.
+  const url = new URL(location.href);
+  if (
+    ["bind", "replace", "wallet", "limited"].includes(
+      url.searchParams.get("scene"),
+    )
+  ) {
+    url.searchParams.delete("scene");
+    try {
+      history.replaceState(null, "", url);
+    } catch {
+      /* file:// may restrict URL changes. */
+    }
+  }
+}
+$("replace-key").onclick = () => {
+  renderBinding(true);
+  keyInput.focus();
+};
+$("cancel-key").onclick = () => {
+  renderBinding(false);
+  $("replace-key").focus();
+};
+$("fill-demo").onclick = () => {
+  keyInput.value = demoKeys[boundProfile === "limited" ? "wallet" : "limited"];
+  message("");
+  keyInput.focus();
+};
+keyInput.addEventListener("input", () => message(""));
+$("key-form").onsubmit = (event) => {
+  event.preventDefault();
+  if ($("commit-key").disabled) return;
+  const candidate = keyInput.value.trim();
+  if (!candidate) {
+    message("请输入密钥，或填入示例密钥。", true);
+    keyInput.focus();
+    return;
+  }
+  const next = Object.keys(demoKeys).find((id) => demoKeys[id] === candidate);
+  keyInput.value = "";
+  setPending(true);
+  message("正在验证示例密钥…");
+  validationTimer = setTimeout(() => {
+    if (!next) {
+      setPending(false);
+      message(
+        boundProfile
+          ? "验证失败，当前密钥仍然有效。请使用示例密钥重试。"
+          : "验证失败，请使用示例密钥重试。",
+        true,
+      );
+      keyInput.focus();
+      return;
+    }
+    const replacing = !!boundProfile;
+    boundProfile = next;
+    writeDemo(next);
+    renderBinding(false);
+    toggleDetails(false);
+    announce(replacing ? "已更换密钥" : "已绑定密钥");
+    $("replace-key").focus();
+  }, 320);
+};
 const records = {
   desktop: {
     name: "Claude Desktop",
@@ -97,8 +238,9 @@ function bar(title, percent, reset) {
   );
 }
 function showQuota() {
-  const wallet = $("billing").value === "wallet";
-  $("key-name").textContent = wallet ? "钱包计费 · USD" : "按时段重置";
+  const wallet = boundProfile === "wallet";
+  if (!boundProfile) return;
+  $("key-name").textContent = "•••• " + suffix();
   $("numbers").innerHTML = wallet
     ? '<div class="wallet-value">$268.40<small>USD 可用余额</small></div>'
     : bar("5 小时", "62", "16:00 重置") + bar("7 天", "84", "周一 09:00 重置");
@@ -112,6 +254,7 @@ function toggleSettings(open) {
   $("settings-toggle").setAttribute("aria-expanded", String(open));
 }
 function togglePanel(open) {
+  if (!open && !$("binding").hidden) renderBinding(!boundProfile);
   $("panel").hidden = !open;
   $("menu-item").setAttribute("aria-expanded", String(open));
 }
@@ -209,22 +352,28 @@ for (const [id, label] of catalog) {
 }
 $("example").value = scene === "unknown" ? "unknown" : "normal";
 $("example").onchange = showRequest;
-$("billing").value = scene === "wallet" ? "wallet" : "limited";
+
 if (["dark", "light"].includes(query.get("theme")))
   $("appearance").value = query.get("theme");
 theme();
-showQuota();
+renderBinding(!boundProfile || scene === "replace");
 activateClient(query.get("client") === "cli" ? "cli" : "desktop");
 toggleDetails(scene === "pool" || query.get("detail") === "open");
 $("appearance").addEventListener("change", theme);
 system.addEventListener("change", theme);
-$("billing").addEventListener("change", showQuota);
+window.addEventListener("leva-preview-close", () => {
+  if (!$("binding").hidden) renderBinding(!boundProfile);
+});
 $("last-toggle").onclick = () => toggleDetails(trace.hidden);
 $("settings-toggle").onclick = () => toggleSettings(settings.hidden);
 $("refresh").onclick = () => announce("额度刚刚更新");
 $("menu-item").onclick = () => togglePanel($("panel").hidden);
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
+  if (!$("binding").hidden && boundProfile) {
+    $("cancel-key").click();
+    return;
+  }
   if (!settings.hidden) {
     toggleSettings(false);
     $("settings-toggle").focus();

@@ -45,7 +45,8 @@ func TestWindowContracts(t *testing.T) {
 func TestGatewayAndKeyLifecycle(t *testing.T) {
 	streamReady := make(chan bool, 1)
 	up := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Header.Get("X-Api-Key") != "fixture-key" {
+		key := r.Header.Get("X-Api-Key")
+		if key != "fixture-key" && key != "replacement-key" {
 			w.WriteHeader(401)
 			return
 		}
@@ -71,6 +72,10 @@ func TestGatewayAndKeyLifecycle(t *testing.T) {
 			io.WriteString(w, "data: last\n")
 			return
 		case "/sub2api/v1/models":
+			if key == "replacement-key" {
+				io.WriteString(w, `{"data":[]}`)
+				return
+			}
 			w.Header().Set("Retry-After", "12")
 			w.WriteHeader(429)
 		case "/sub2api/v1/messages/count_tokens":
@@ -147,6 +152,14 @@ func TestGatewayAndKeyLifecycle(t *testing.T) {
 	if err != nil || again.snapshot() != s.snapshot() || again.snapshot().Key != "fixture-key" {
 		t.Fatal("rotation or restart lost valid key")
 	}
+	check("POST", "/console/key", svc.admin, `{"key":"replacement-key"}`, 200)
+	check("POST", "/console/key", svc.admin, `{"key":"rejected-new-key"}`, 422)
+	check("GET", "/v1/models", local, "", 200)
+	restored, err := loadStore(s.dir, false)
+	if err != nil || restored.snapshot().Key != "replacement-key" || restored.snapshot().Token != local {
+		t.Fatal("validated replacement and local client token must survive restart")
+	}
+
 	st, _ := os.Stat(filepath.Join(s.dir, "credentials.json"))
 	if st.Mode().Perm() != 0600 {
 		t.Fatal(st.Mode())

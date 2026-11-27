@@ -2,13 +2,16 @@ import AppKit
 import WebKit
 
 // This bundle reads only its packaged demo. It has no connection to the gateway.
-final class Preview: NSObject, NSApplicationDelegate, WKScriptMessageHandler {
+final class Preview: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScriptMessageHandler {
     private let popover = NSPopover()
     private var statusItem: NSStatusItem!
     private let preferredHeight: CGFloat = 495
     private let width: CGFloat = 416
+    private let preference = "preview-bound-key-v1"
+    private let demoProfiles = ["limited", "wallet"]
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        installEditMenu()
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         guard let button = statusItem.button else { return }
         let symbol = NSImage(systemSymbolName: "checkmark.icloud", accessibilityDescription: "Levacloud 设计预览")
@@ -23,15 +26,39 @@ final class Preview: NSObject, NSApplicationDelegate, WKScriptMessageHandler {
         let controller = NSViewController()
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .nonPersistent()
+        if let id = UserDefaults.standard.string(forKey: preference), demoProfiles.contains(id) {
+            let script = WKUserScript(source: "window.levaDemoProfile = '\(id)';",
+                                      injectionTime: .atDocumentStart, forMainFrameOnly: true)
+            config.userContentController.addUserScript(script)
+        }
         config.userContentController.add(self, name: "panel")
         let view = WKWebView(frame: NSRect(x: 0, y: 0, width: width, height: preferredHeight), configuration: config)
         controller.view = view
         popover.contentViewController = controller
         popover.behavior = .transient
+        popover.delegate = self
         popover.contentSize = NSSize(width: width, height: preferredHeight)
         guard let resources = Bundle.main.resourceURL else { return }
         view.loadFileURL(resources.appendingPathComponent("design/index.html"), allowingReadAccessTo: resources)
         showPanel()
+    }
+
+    // Give WebKit text fields the usual Mac keyboard commands in a menu-bar app.
+    private func installEditMenu() {
+        let bar = NSMenu()
+        let item = bar.addItem(withTitle: "编辑", action: nil, keyEquivalent: "")
+        let edit = NSMenu(title: "编辑")
+        item.submenu = edit
+        edit.addItem(withTitle: "剪切", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        edit.addItem(withTitle: "复制", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        edit.addItem(withTitle: "粘贴", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        edit.addItem(withTitle: "全选", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        NSApp.mainMenu = bar
+    }
+
+    func popoverDidClose(_ notification: Notification) {
+        let view = popover.contentViewController?.view as? WKWebView
+        view?.evaluateJavaScript("window.dispatchEvent(new Event('leva-preview-close'))")
     }
 
     private func showPanel() {
@@ -64,6 +91,10 @@ final class Preview: NSObject, NSApplicationDelegate, WKScriptMessageHandler {
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
         guard message.frameInfo.isMainFrame, let info = message.body as? [String: Any] else { return }
+        if let id = info["demoProfile"] as? String, demoProfiles.contains(id) {
+            UserDefaults.standard.set(id, forKey: preference)
+            return
+        }
         if info["close"] as? Bool == true { popover.performClose(nil); return }
         if let height = info["height"] as? CGFloat, height > 0 {
             let screen = statusItem.button?.window?.screen ?? NSScreen.main
