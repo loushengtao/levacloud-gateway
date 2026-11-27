@@ -5,9 +5,7 @@ const symbols = {
   refresh: '<path d="M19.5 7.8A8 8 0 1 0 20 15M19.5 3.5v4.8h-4.8"/>',
   settings:
     '<path d="m10 3 .5-1h3l.5 2 2 .9 2-.6 1.7 2.6-1.3 1.6.4 2.3 1.7 1v2.9l-2 .8-.9 1.9.7 2-2.5 1.6-1.8-1.2-2.1.3-1.2 1.6H8.9l-.7-1.9-2.1-.9-1.8.5-1.7-2.5 1.3-1.6-.4-2.3-1.6-1V9.1l1.9-.8.9-2-.5-1.8 2.4-1.7 1.7 1.3z" transform="translate(1 0) scale(.94)"/><circle cx="12" cy="12" r="3.2"/>',
-  select: '<path d="m6 9 6-6 6 6M6 15l6 6 6-6"/>',
   chevron: '<path d="m9 5 7 7-7 7"/>',
-  key: '<circle cx="8" cy="14.5" r="4.5"/><path d="m11.5 11 8-8m-3.5 3.5 3 3m-1-5 2 2"/>',
 };
 function icon(name) {
   return (
@@ -24,12 +22,55 @@ const preview = window.webkit?.messageHandlers?.panel;
 const query = new URLSearchParams(location.search);
 const scene = query.get("scene");
 const system = matchMedia("(prefers-color-scheme: dark)");
-const models = ["Fable 5.2", "Sonnet 4.6", "Opus 4.6"];
-const lastRequest = {
-  model: "claude-fable-5-2",
-  key: scene === "pool" ? "备用 Key" : "工作 Key",
-  duration: scene === "pool" ? "1.91 s" : "1.28 s",
+// Read-only snapshot of the Levacloud model catalog. Live request statistics
+// below are fixtures, independent of the user's installed gateway and keys.
+const catalog = [
+  ["claude-opus-5-5", "Opus 5.5"],
+  ["claude-fable-5-2", "Fable 5.2"],
+  ["claude-sonnet-5-5", "Sonnet 5.5"],
+  ["claude-fable-5", "Fable 5"],
+];
+const records = {
+  desktop: {
+    name: "Claude Desktop",
+    icon: "icons/claude-desktop.svg",
+    model: "claude-fable-5-2",
+    time: "14:32:08",
+    capacity: 1_000_000,
+    usage: { input: 6_656, write: 16_384, read: 104_960, output: 152 },
+    firstMs: 380,
+    durationMs: 1280,
+  },
+  cli: {
+    name: "Claude Code CLI",
+    icon: "icons/claude-code.svg",
+    model: "claude-sonnet-5-5",
+    time: "14:31:54",
+    capacity: 1_000_000,
+    usage: { input: 8_000, write: 2_000, read: 30_000, output: 91 },
+    firstMs: 285,
+    durationMs: 940,
+  },
 };
+let client = "desktop";
+const compact = new Intl.NumberFormat("en-US", {
+  notation: "compact",
+  maximumFractionDigits: 1,
+});
+const exact = new Intl.NumberFormat("en-US");
+const percent = new Intl.NumberFormat("zh-CN", {
+  style: "percent",
+  maximumFractionDigits: 1,
+});
+function modelName(id) {
+  return catalog.find(([key]) => key === id)?.[1] || id;
+}
+function seconds(ms) {
+  return (ms / 1000).toFixed(2) + " s";
+}
+function shownTokens(value) {
+  return compact.format(value).replace("K", "k");
+}
 const settings = $("settings");
 const trace = $("trace");
 function theme() {
@@ -57,8 +98,7 @@ function bar(title, percent, reset) {
 }
 function showQuota() {
   const wallet = $("billing").value === "wallet";
-  $("key-name").textContent =
-    lastRequest.key + " · " + (wallet ? "钱包" : "时段");
+  $("key-name").textContent = wallet ? "钱包计费 · USD" : "按时段重置";
   $("numbers").innerHTML = wallet
     ? '<div class="wallet-value">$268.40<small>USD 可用余额</small></div>'
     : bar("5 小时", "62", "16:00 重置") + bar("7 天", "84", "周一 09:00 重置");
@@ -75,36 +115,107 @@ function togglePanel(open) {
   $("panel").hidden = !open;
   $("menu-item").setAttribute("aria-expanded", String(open));
 }
-for (const [id, index] of [
-  ["desk", 0],
-  ["cli", 1],
-]) {
-  const select = $(id);
-  models.forEach((m) => select.add(new Option(m, m)));
-  select.selectedIndex = index;
-  select.addEventListener("change", () => announce("模型选择已更新"));
+function showRequest() {
+  const r = records[client];
+  const usage = $("example").value === "unknown" ? null : r.usage;
+  const input = usage ? usage.input + usage.read + usage.write : null;
+  const contextRatio =
+    input != null && r.capacity > 0 ? input / r.capacity : null;
+  const hitRatio = input > 0 && usage.read != null ? usage.read / input : null;
+  $("model-time").textContent = modelName(r.model) + " · " + r.time;
+  $("context-used").textContent = input == null ? "—" : shownTokens(input);
+  $("context-max").textContent = r.capacity
+    ? "/ " + shownTokens(r.capacity)
+    : "上限未知";
+  $("hit-rate").textContent = hitRatio == null ? "—" : percent.format(hitRatio);
+  drawMeter("context-meter", contextRatio);
+  drawMeter("hit-meter", hitRatio);
+  $("context-note").textContent =
+    contextRatio == null
+      ? "用量未返回"
+      : "本次输入占窗口 " + percent.format(contextRatio);
+  $("cache-note").textContent =
+    hitRatio == null
+      ? "暂无命中统计"
+      : "读取 " + shownTokens(usage.read) + " / 输入 " + shownTokens(input);
+  $("last-summary").textContent =
+    "首字 " + seconds(r.firstMs) + " · 总耗时 " + seconds(r.durationMs);
+  const facts = [
+    ["实际模型", r.model],
+    ["输入 token", input == null ? "—" : exact.format(input)],
+    [
+      "缓存读 / 写",
+      usage
+        ? exact.format(usage.read) + " / " + exact.format(usage.write)
+        : "—",
+    ],
+    ["未缓存输入", usage ? exact.format(usage.input) : "—"],
+    ["输出 token", usage ? exact.format(usage.output) : "—"],
+  ];
+  trace.innerHTML =
+    '<div class="path"><span class="route-node"><img alt="" src="' +
+    r.icon +
+    '">' +
+    r.name +
+    '</span><span class="wire"></span><span class="route-node"><span data-symbol="cloud">' +
+    icon("cloud") +
+    '</span>Leva 服务</span><span class="wire"></span><span class="route-node"><strong>' +
+    modelName(r.model) +
+    "</strong>已应答</span></div>" +
+    '<dl class="trace-facts">' +
+    facts
+      .map(([label, value]) => "<dt>" + label + "</dt><dd>" + value + "</dd>")
+      .join("") +
+    "</dl>";
 }
-$("last-summary").textContent = "Claude Desktop · " + lastRequest.duration;
-trace.innerHTML =
-  '<div class="path"><span class="route-node"><img alt="" src="icons/claude-desktop.svg">Desktop</span><span class="wire"></span><span class="route-node"><span data-symbol="cloud">' +
-  icon("cloud") +
-  '</span>本机网关</span><span class="wire"></span><span class="route-node"><span data-symbol="key">' +
-  icon("key") +
-  "</span>" +
-  lastRequest.key +
-  "</span></div>" +
-  '<div class="attempt"><code>' +
-  lastRequest.model +
-  "</code><span>已应答 · HTTP 200</span></div>" +
-  (scene === "pool"
-    ? '<p class="attempt-note">工作 Key 在输出前限流，备用 Key 完成了这次请求。</p>'
-    : "");
+function drawMeter(id, ratio) {
+  const bar = $(id);
+  bar.hidden = ratio == null;
+  if (ratio != null) bar.value = Math.min(100, ratio * 100);
+}
+function activateClient(id) {
+  client = id;
+  for (const tab of document.querySelectorAll("[data-client]")) {
+    const on = tab.dataset.client === client;
+    tab.setAttribute("aria-selected", String(on));
+    tab.tabIndex = on ? 0 : -1;
+  }
+  $("client-report").setAttribute("aria-labelledby", id + "-tab");
+  showRequest();
+}
+for (const tab of document.querySelectorAll("[data-client]")) {
+  tab.onclick = () => activateClient(tab.dataset.client);
+  tab.onkeydown = (e) => {
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
+    e.preventDefault();
+    const next =
+      e.key === "Home"
+        ? "desktop"
+        : e.key === "End"
+          ? "cli"
+          : client === "desktop"
+            ? "cli"
+            : "desktop";
+    activateClient(next);
+    $(next + "-tab").focus();
+  };
+}
+$("catalog-count").textContent = catalog.length + " 个";
+for (const [id, label] of catalog) {
+  const li = document.createElement("li");
+  li.textContent = label;
+  li.title = id;
+  $("model-list").append(li);
+}
+$("example").value = scene === "unknown" ? "unknown" : "normal";
+$("example").onchange = showRequest;
 $("billing").value = scene === "wallet" ? "wallet" : "limited";
 if (["dark", "light"].includes(query.get("theme")))
   $("appearance").value = query.get("theme");
 theme();
 showQuota();
-toggleDetails(scene === "pool");
+activateClient(query.get("client") === "cli" ? "cli" : "desktop");
+toggleDetails(scene === "pool" || query.get("detail") === "open");
 $("appearance").addEventListener("change", theme);
 system.addEventListener("change", theme);
 $("billing").addEventListener("change", showQuota);

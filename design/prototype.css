@@ -9,7 +9,7 @@
   --track: rgb(44 46 52 / 12%);
   --accent: var(--ds-accent);
   --border: 1px solid var(--line);
-  --panel-width: 390px;
+  --panel-width: 416px;
   font:
     13px/1.4 -apple-system,
     BlinkMacSystemFont,
@@ -139,7 +139,6 @@ svg {
 header,
 .wordmark,
 .actions,
-.client,
 .section-line,
 .quota-label,
 .last-toggle,
@@ -198,8 +197,7 @@ header {
 select {
   cursor: pointer;
 }
-#settings select,
-.picker {
+#settings select {
   background: var(--group);
   border: var(--border);
   border-radius: 6px;
@@ -207,61 +205,162 @@ select {
 #settings select {
   padding: 2px 5px;
 }
-.clients {
+/* Client tabs change the scope of the readout only. */
+.client-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+  padding: 3px;
+  background: var(--track);
+  border-radius: 8px;
+}
+.client-tabs button {
+  min-width: 0;
+  padding: 5px 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--muted);
+  border-radius: 6px;
+  border: 1px solid transparent;
+}
+.client-tabs button[aria-selected="true"] {
+  color: var(--ink);
+  background: var(--group);
+  border-color: var(--line);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 9%);
+}
+.client-tabs img {
+  width: 17px;
+  height: 17px;
+}
+#settings details {
+  margin: 4px 0;
+}
+#settings summary {
+  font-size: 12px;
+  cursor: pointer;
+  min-height: 26px;
+  padding: 4px 0;
+}
+#settings summary span {
+  color: var(--muted);
+}
+#model-list {
+  margin: 2px 0 6px;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px 9px;
+  font-size: 12px;
+}
+#model-list li {
+  padding: 3px 6px;
+  background: var(--group);
+  border-radius: 4px;
+}
+.report {
+  margin: 14px 2px 12px;
+}
+.metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   border: var(--border);
   border-radius: 9px;
   background: var(--group);
-  overflow: hidden;
 }
-.client {
-  gap: 9px;
-  padding: 8px 10px;
-  min-height: 41px;
+.metric {
+  min-width: 0;
+  padding: 11px 12px 10px;
 }
-.client + .client {
-  border-top: var(--border);
+.metric + .metric {
+  border-left: var(--border);
 }
-.client img {
-  width: 19px;
-  height: 19px;
-  flex: none;
-}
-.client label {
-  font-size: 13px;
-  font-weight: 550;
-  letter-spacing: -0.12px;
-  white-space: nowrap;
-}
-.picker {
-  margin-left: auto;
-  position: relative;
-  display: flex;
-  align-items: center;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 6%);
-  background: var(--panel);
-}
-.picker select {
-  appearance: none;
-  -webkit-appearance: none;
-  background: transparent;
-  border: 0;
-  border-radius: 5px;
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 19px;
-  min-height: 24px;
-  padding: 1px 21px 1px 8px;
-}
-.picker [data-symbol] {
-  width: 9px;
-  height: 10px;
-  position: absolute;
-  right: 6px;
+.metric h3 {
+  margin: 0;
   color: var(--muted);
-  pointer-events: none;
+  font-size: 11px;
+  font-weight: 550;
+}
+.reading {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  margin: 4px 0 6px;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+.reading strong {
+  font-size: 24px;
+  letter-spacing: -0.9px;
+  font-weight: 600;
+}
+.reading span,
+.caption {
+  font-size: 10.5px;
+  color: var(--muted);
+}
+.caption {
+  margin-top: 6px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+.metric progress {
+  height: 4px;
+}
+.context-meter {
+  mask-image: repeating-linear-gradient(
+    to right,
+    #000 0 calc(10% - 1px),
+    transparent calc(10% - 1px) 10%
+  );
+}
+.service-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 4px;
+  padding-left: 10px;
+  border-left: var(--border);
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 500;
+}
+.service-status i {
+  display: block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.trace-facts {
+  margin-top: 8px;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 8px;
+  row-gap: 4px;
+  font-size: 11px;
+}
+.trace-facts dt {
+  color: var(--muted);
+}
+.trace-facts dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 360px) {
+  .metric {
+    padding: 9px;
+  }
 }
 .quota {
-  padding: 14px 4px 13px;
+  border-top: var(--border);
+  padding: 12px 4px 13px;
 }
 .section-line {
   justify-content: space-between;

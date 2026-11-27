@@ -5,8 +5,8 @@ import WebKit
 final class Preview: NSObject, NSApplicationDelegate, WKScriptMessageHandler {
     private let popover = NSPopover()
     private var statusItem: NSStatusItem!
-    private var preferredHeight: CGFloat = 335
-    private let width: CGFloat = 390
+    private let preferredHeight: CGFloat = 495
+    private let width: CGFloat = 416
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
@@ -66,7 +66,9 @@ final class Preview: NSObject, NSApplicationDelegate, WKScriptMessageHandler {
         guard message.frameInfo.isMainFrame, let info = message.body as? [String: Any] else { return }
         if info["close"] as? Bool == true { popover.performClose(nil); return }
         if let height = info["height"] as? CGFloat, height > 0 {
-            let size = NSSize(width: width, height: min(max(height, 150), 650))
+            let screen = statusItem.button?.window?.screen ?? NSScreen.main
+            let available = (screen?.visibleFrame.height ?? 740) - 24
+            let size = NSSize(width: width, height: min(max(height, 150), available))
             if popover.contentSize != size { popover.contentSize = size }
         }
     }
