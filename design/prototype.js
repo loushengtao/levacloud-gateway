@@ -1,7 +1,5 @@
 // This panel is a design preview. All choices and values are local examples.
 const symbols = {
-  cloud:
-    '<path d="M6.5 18.3h10.8a4.5 4.5 0 0 0 .3-9 6.2 6.2 0 0 0-11.8-1.1 5.1 5.1 0 0 0 .7 10.1Z"/><path d="m9.2 13.3 2.1 2.1 3.9-4"/>',
   refresh: '<path d="M19.5 7.8A8 8 0 1 0 20 15M19.5 3.5v4.8h-4.8"/>',
   settings:
     '<path d="m10 3 .5-1h3l.5 2 2 .9 2-.6 1.7 2.6-1.3 1.6.4 2.3 1.7 1v2.9l-2 .8-.9 1.9.7 2-2.5 1.6-1.8-1.2-2.1.3-1.2 1.6H8.9l-.7-1.9-2.1-.9-1.8.5-1.7-2.5 1.3-1.6-.4-2.3-1.6-1V9.1l1.9-.8.9-2-.5-1.8 2.4-1.7 1.7 1.3z" transform="translate(1 0) scale(.94)"/><circle cx="12" cy="12" r="3.2"/>',
@@ -32,8 +30,8 @@ const catalog = [
 ];
 // The preview accepts only these public fixtures. Persist the fixture ID only.
 const demoKeys = {
-  limited: "leva-demo-window-A7K2",
-  wallet: "leva-demo-wallet-B9M4",
+  limited: "pigeon-demo-window-A7K2",
+  wallet: "pigeon-demo-wallet-B9M4",
 };
 const preference = "leva-preview-bound-key-v1";
 function savedDemo() {
@@ -86,13 +84,13 @@ function renderBinding(editing) {
   $("binding").hidden = !editing;
   $("usage-view").hidden = editing;
   $("service-status").dataset.bound = String(!!boundProfile);
-  $("service-label").textContent = boundProfile ? "Leva 正在服务" : "待绑定";
+  $("service-label").textContent = boundProfile ? "服务在线" : "待绑定";
   $("refresh").hidden = editing;
   $("settings-toggle").hidden = editing;
   $("cancel-key").hidden = !boundProfile;
   $("binding-title").textContent = boundProfile
-    ? "更换 Leva 密钥"
-    : "绑定 Leva 密钥";
+    ? "更换访问密钥"
+    : "绑定访问密钥";
   $("binding-note").textContent = boundProfile
     ? "当前密钥尾号 " + suffix() + "。新密钥验证成功后生效。"
     : "绑定一次，Claude Desktop 和 Claude Code CLI 共用这把密钥。";
@@ -300,9 +298,7 @@ function showRequest() {
     r.icon +
     '">' +
     r.name +
-    '</span><span class="wire"></span><span class="route-node"><span data-symbol="cloud">' +
-    icon("cloud") +
-    '</span>Leva 服务</span><span class="wire"></span><span class="route-node"><strong>' +
+    '</span><span class="wire"></span><span class="route-node"><img class="pigeon-mark" src="icons/pigeon.svg" alt="">Pigeon</span><span class="wire"></span><span class="route-node"><strong>' +
     modelName(r.model) +
     "</strong>已应答</span></div>" +
     '<dl class="trace-facts">' +

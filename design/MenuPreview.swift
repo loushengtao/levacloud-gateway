@@ -14,11 +14,14 @@ final class Preview: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScrip
         installEditMenu()
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         guard let button = statusItem.button else { return }
-        let symbol = NSImage(systemSymbolName: "checkmark.icloud", accessibilityDescription: "Levacloud 设计预览")
-        symbol?.isTemplate = true
-        button.image = symbol
-        if symbol == nil { button.title = "L" }
-        button.toolTip = "Levacloud 菜单栏设计预览"
+        let markURL = Bundle.main.url(forResource: "pigeon-template", withExtension: "png")
+        let mark = markURL.flatMap { NSImage(contentsOf: $0) }
+        mark?.size = NSSize(width: 20, height: 20)
+        mark?.isTemplate = true
+        button.image = mark
+        if mark == nil { button.title = "P" }
+        button.setAccessibilityLabel("Pigeon 菜单栏")
+        button.toolTip = "Pigeon 菜单栏设计预览"
         button.target = self
         button.action = #selector(toggle)
         button.sendAction(on: [.leftMouseUp, .rightMouseUp])
@@ -72,7 +75,7 @@ final class Preview: NSObject, NSApplicationDelegate, NSPopoverDelegate, WKScrip
             NSApp.currentEvent?.modifierFlags.contains(.control) == true {
             popover.performClose(nil)
             let menu = NSMenu()
-            let quit = menu.addItem(withTitle: "退出 Levacloud 设计预览", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+            let quit = menu.addItem(withTitle: "退出 Pigeon 设计预览", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
             quit.target = NSApp
             if let button = statusItem.button {
                 menu.popUp(positioning: nil, at: NSPoint(x: 0, y: button.bounds.minY), in: button)

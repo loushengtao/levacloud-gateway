@@ -3,8 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Levacloud · 菜单栏设计预览</title>
-    <link rel="icon" href="../web/brand.svg" />
+    <title>Pigeon · 菜单栏设计预览</title>
+    <link rel="icon" href="icons/pigeon.svg" />
     <link rel="stylesheet" href="../web/meridian.css" />
     <link rel="stylesheet" href="prototype.css" />
     <script>
@@ -20,20 +20,20 @@
         <div class="menu-tray">
           <button
             id="menu-item"
-            aria-label="Levacloud 菜单栏"
+            aria-label="Pigeon 菜单栏"
             aria-expanded="true"
-            title="Levacloud"
+            title="Pigeon"
           >
-            <span data-symbol="cloud"></span>
+            <img class="pigeon-mark" src="icons/pigeon.svg" alt="" />
           </button>
         </div>
       </div>
       <div class="anchor">
-        <main id="panel" aria-label="Levacloud 菜单栏面板">
+        <main id="panel" aria-label="Pigeon 菜单栏面板">
           <header>
             <div class="wordmark">
-              <span data-symbol="cloud"></span>
-              <h1>Levacloud</h1>
+              <img class="pigeon-mark" src="icons/pigeon.svg" alt="" />
+              <h1>Pigeon</h1>
               <span class="service-status" id="service-status"
                 ><i></i><span id="service-label">待绑定</span></span
               >
@@ -60,13 +60,24 @@
             </div>
           </header>
           <section id="binding" aria-labelledby="binding-title">
-            <h2 id="binding-title">绑定 Leva 密钥</h2>
-            <p id="binding-note">
-              绑定一次，Claude Desktop 和 Claude Code CLI 共用这把密钥。
-            </p>
+            <div class="binding-intro">
+              <div>
+                <h2 id="binding-title">绑定访问密钥</h2>
+                <p id="binding-note">
+                  绑定一次，Claude Desktop 和 Claude Code CLI 共用这把密钥。
+                </p>
+              </div>
+              <img
+                class="welcome-pigeon"
+                src="icons/pigeon-illustration.webp"
+                alt=""
+                width="88"
+                height="88"
+              />
+            </div>
             <form id="key-form">
               <div class="form-label">
-                <label for="candidate-key">Leva API Key</label
+                <label for="candidate-key">API Key</label
                 ><button type="button" class="quiet-action" id="fill-demo">
                   填入示例密钥
                 </button>

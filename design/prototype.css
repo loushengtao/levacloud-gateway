@@ -104,7 +104,7 @@ svg {
 #menu-item:hover {
   background: rgb(255 255 255 / 20%);
 }
-#menu-item [data-symbol] {
+#menu-item .pigeon-mark {
   width: 20px;
   height: 20px;
 }
@@ -157,7 +157,7 @@ header {
 .wordmark {
   gap: 7px;
 }
-.wordmark [data-symbol] {
+.wordmark .pigeon-mark {
   width: 21px;
   height: 21px;
 }
@@ -483,7 +483,7 @@ progress::-moz-progress-bar {
   color: var(--ink);
 }
 .route-node img,
-.route-node [data-symbol] {
+.route-node .pigeon-mark {
   width: 16px;
   height: 16px;
 }
@@ -678,4 +678,39 @@ html[data-native] #panel {
     Menlo,
     monospace;
   color: var(--muted);
+}
+
+/* One silhouette for the status item, panel wordmark and request trace. */
+.pigeon-mark {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  display: inline-block;
+  object-fit: contain;
+}
+:root[data-theme="dark"] .pigeon-mark,
+#menu-item .pigeon-mark {
+  filter: brightness(0) invert(95%);
+}
+.binding-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 12px;
+  margin-bottom: 10px;
+}
+.binding-intro #binding-note {
+  margin-bottom: 0;
+}
+.welcome-pigeon {
+  display: block;
+  object-fit: contain;
+  width: 82px;
+  height: 82px;
+}
+@media (max-width: 350px) {
+  .welcome-pigeon {
+    width: 60px;
+    height: 60px;
+  }
 }
