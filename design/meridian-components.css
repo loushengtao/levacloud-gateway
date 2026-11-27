@@ -1,0 +1,926 @@
+/* ==========================================================================
+   Meridian × Semanta — Reference components
+   Plain CSS, token-driven. Requires ../tokens/tokens.css.
+
+   These are the canonical anatomy and states. Copy them, or rebuild them in
+   Tailwind / shadcn — but match the values. Class prefix: .ds-
+   ========================================================================== */
+
+/* ---------- Base ---------------------------------------------------------- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: calc(var(--ds-header-h) + 1.5rem);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--ds-bg);
+  color: var(--ds-ink);
+  font-family: var(--ds-font-sans);
+  font-size: var(--ds-text-body);
+  line-height: var(--ds-leading-body);
+  font-kerning: normal;
+  -webkit-font-smoothing: antialiased;
+  overflow-wrap: break-word;
+}
+
+:where(h1, h2, h3, h4, p, figure, blockquote, ol, ul, dl, dd) {
+  margin: 0;
+}
+
+:where(h1, h2, h3) {
+  font-weight: var(--ds-weight-heading);
+  letter-spacing: var(--ds-tracking-heading);
+  line-height: var(--ds-leading-heading);
+  text-wrap: balance;
+}
+
+:where(p) {
+  color: var(--ds-muted);
+}
+
+:where(a) {
+  color: inherit;
+  text-decoration: none;
+}
+
+:where(button, input, textarea, select) {
+  font: inherit;
+}
+
+:where(a, button) {
+  -webkit-tap-highlight-color: transparent;
+}
+
+:where(img, svg, video) {
+  display: block;
+  max-width: 100%;
+}
+
+::selection {
+  background: var(--ds-selection-bg);
+  color: var(--ds-selection-ink);
+}
+
+:focus-visible {
+  outline: var(--ds-focus-width) solid var(--ds-focus);
+  outline-offset: var(--ds-focus-offset);
+}
+
+/* ---------- Typography ---------------------------------------------------- */
+
+.ds-display {
+  font-size: var(--ds-text-display);
+  font-weight: var(--ds-weight-heading);
+  line-height: var(--ds-leading-display);
+  letter-spacing: var(--ds-tracking-display);
+  text-wrap: balance;
+}
+
+.ds-h1 {
+  font-size: var(--ds-text-h1);
+  line-height: 1.1;
+}
+
+.ds-h2 {
+  font-size: var(--ds-text-h2);
+}
+
+.ds-h3 {
+  font-size: var(--ds-text-h3);
+  line-height: var(--ds-leading-h3);
+  letter-spacing: var(--ds-tracking-h3);
+}
+
+.ds-title {
+  font-size: var(--ds-text-title);
+  font-weight: var(--ds-weight-medium);
+  line-height: var(--ds-leading-ui);
+  letter-spacing: var(--ds-tracking-title);
+  color: var(--ds-ink);
+}
+
+.ds-lead {
+  max-width: 60ch;
+  font-size: var(--ds-text-lead);
+  line-height: 1.65;
+}
+
+.ds-body {
+  max-width: var(--ds-measure);
+  font-size: var(--ds-text-body);
+  line-height: var(--ds-leading-body);
+}
+
+.ds-ui {
+  font-size: var(--ds-text-ui);
+  line-height: var(--ds-leading-ui);
+}
+
+.ds-caption {
+  font-size: var(--ds-text-caption);
+  line-height: 1.6;
+}
+
+/* Emphasis voice — one phrase per heading, one heading per view.
+   Put it on its own line: <h1>Help customers <em class="ds-emphasis">find you through AI.</em></h1> */
+.ds-emphasis {
+  display: block;
+  font-family: var(--ds-emphasis-font);
+  font-style: var(--ds-emphasis-style);
+  font-weight: var(--ds-weight-regular);
+  font-size: calc(1em * var(--ds-emphasis-scale));
+  line-height: 1.13;
+  letter-spacing: var(--ds-tracking-serif);
+  color: var(--ds-accent);
+}
+
+/* Chinese: no italic serif, looser headings. */
+:lang(zh) :where(h1, h2, h3),
+:lang(zh) .ds-display {
+  letter-spacing: var(--ds-tracking-cjk-heading);
+  line-height: var(--ds-leading-cjk-heading);
+}
+
+:lang(zh) .ds-emphasis {
+  font-family: var(--ds-font-sans);
+  font-style: normal;
+  font-size: 1em;
+  font-weight: var(--ds-weight-heading);
+  letter-spacing: var(--ds-tracking-cjk-heading);
+  line-height: var(--ds-leading-cjk-heading);
+}
+
+/* Eyebrow — the small uppercase label above a heading. */
+.ds-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  margin-bottom: var(--ds-space-6);
+  font-size: var(--ds-text-caption);
+  font-weight: var(--ds-weight-semibold);
+  line-height: var(--ds-leading-ui);
+  letter-spacing: var(--ds-tracking-eyebrow);
+  text-transform: uppercase;
+  color: var(--ds-muted);
+}
+
+.ds-eyebrow--accent {
+  color: var(--ds-accent);
+}
+
+.ds-eyebrow--dot::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* Index — "01", "02" beside a list item. */
+.ds-index {
+  font-size: var(--ds-text-ui);
+  font-weight: var(--ds-weight-medium);
+  line-height: var(--ds-leading-ui);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ds-accent);
+}
+
+/* ---------- Layout -------------------------------------------------------- */
+
+.ds-container {
+  width: calc(100% - 2 * var(--ds-gutter));
+  max-width: var(--ds-container);
+  margin-inline: auto;
+}
+
+.ds-section {
+  padding-block: var(--ds-section-y);
+}
+
+/* Full-width tinted band between hairlines. */
+.ds-band {
+  padding-block: var(--ds-band-y);
+  background: var(--ds-surface-sunken);
+  border-block: var(--ds-border);
+}
+
+/* Heading left, supporting copy or link right. */
+.ds-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: var(--ds-space-6) var(--ds-space-16);
+  margin-bottom: var(--ds-space-12);
+}
+
+.ds-section-head > :first-child {
+  max-width: 41rem;
+}
+
+.ds-section-head > :last-child:not(:first-child) {
+  max-width: 25rem;
+}
+
+/* Asymmetric two-column: narrow intro, wide content. Stacks below lg. */
+.ds-split {
+  display: grid;
+  gap: var(--ds-space-8);
+}
+
+@media (min-width: 64rem) {
+  .ds-split {
+    grid-template-columns: 1fr 1.25fr;
+    gap: var(--ds-split-gap);
+  }
+}
+
+.ds-grid {
+  display: grid;
+  gap: var(--ds-grid-gap);
+}
+
+@media (min-width: 48rem) {
+  .ds-grid--2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ds-grid--3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Ruled list — rows separated by hairlines instead of boxed cards. */
+.ds-ruled {
+  border-top: var(--ds-border);
+}
+
+.ds-ruled > * {
+  padding-block: var(--ds-space-8);
+  border-bottom: var(--ds-border);
+}
+
+.ds-ruled-row {
+  display: grid;
+  grid-template-columns: 2.25rem 1fr;
+  gap: var(--ds-space-5);
+}
+
+/* ---------- Button -------------------------------------------------------- */
+
+.ds-button {
+  display: inline-flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--ds-space-6);
+  min-height: var(--ds-control-h);
+  padding: 0 var(--ds-space-6);
+  border: 1px solid transparent;
+  border-radius: var(--ds-radius-control);
+  background: var(--ds-surface-inverse);
+  color: var(--ds-on-inverse);
+  font-size: var(--ds-text-ui);
+  font-weight: var(--ds-weight-semibold);
+  line-height: var(--ds-leading-ui);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background var(--ds-duration-fast),
+    color var(--ds-duration-fast),
+    border-color var(--ds-duration-fast),
+    transform var(--ds-duration-base) var(--ds-ease-out);
+}
+
+.ds-button:hover {
+  background: var(--ds-accent);
+  color: var(--ds-on-accent);
+}
+
+.ds-button:active {
+  transform: translateY(1px);
+}
+
+.ds-button svg {
+  flex-shrink: 0;
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+/* Hero / closing CTA size. */
+.ds-button--lg {
+  min-height: var(--ds-control-h-lg);
+  padding-inline: var(--ds-space-6);
+}
+
+/* Blue fill — form submit, or the main action on a band. */
+.ds-button--accent {
+  background: var(--ds-accent);
+  color: var(--ds-on-accent);
+}
+
+.ds-button--accent:hover {
+  background: var(--ds-accent-hover);
+}
+
+/* Light fill — on photography or a blue panel. Lifts instead of recolouring. */
+.ds-button--light {
+  background: var(--ds-white);
+  color: var(--ds-ink-900);
+}
+
+.ds-button--light:hover {
+  background: var(--ds-white);
+  color: var(--ds-ink-900);
+  transform: translateY(var(--ds-lift-distance));
+}
+
+/* Outline — secondary action in dense UI. */
+.ds-button--outline {
+  background: transparent;
+  border-color: var(--ds-rule-strong);
+  color: var(--ds-ink);
+}
+
+.ds-button--outline:hover {
+  background: transparent;
+  border-color: var(--ds-accent);
+  color: var(--ds-accent);
+}
+
+.ds-button:disabled,
+.ds-button[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+/* ---------- Text link ----------------------------------------------------- */
+
+/* The secondary action everywhere: underlined label + arrow. */
+.ds-link {
+  display: inline-flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1.125rem;
+  padding-block: 0.5625rem;
+  border-bottom: 1px solid currentColor;
+  color: var(--ds-ink);
+  font-size: var(--ds-text-ui);
+  font-weight: var(--ds-weight-semibold);
+  line-height: var(--ds-leading-ui);
+  transition: color var(--ds-duration-fast);
+}
+
+.ds-link:hover {
+  color: var(--ds-accent);
+}
+
+.ds-link svg {
+  flex-shrink: 0;
+  width: 1.125rem;
+  height: 1.125rem;
+  transition: transform var(--ds-duration-base) var(--ds-ease-out);
+}
+
+.ds-link:hover svg {
+  transform: translateX(3px);
+}
+
+/* Inline link inside running text. */
+.ds-inline-link {
+  color: var(--ds-ink);
+  font-weight: var(--ds-weight-semibold);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  transition: color var(--ds-duration-fast);
+}
+
+.ds-inline-link:hover {
+  color: var(--ds-accent);
+}
+
+/* ---------- Card ---------------------------------------------------------- */
+
+/* Flat. Separation comes from fill or a hairline — never a resting shadow. */
+.ds-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: var(--ds-card-pad);
+  border-radius: var(--ds-radius-card);
+  background: var(--ds-surface);
+  color: var(--ds-ink);
+}
+
+/* White with a hairline — for quieter cards, and the default on a band. */
+.ds-card--outline,
+.ds-band .ds-card:not([class*="ds-card--"]) {
+  background: var(--ds-surface-raised);
+  border: var(--ds-border);
+}
+
+.ds-card--warm {
+  background: var(--ds-surface-warm);
+}
+
+.ds-card--cool {
+  background: var(--ds-surface-cool);
+}
+
+.ds-card--tile {
+  background: var(--ds-surface-tile);
+}
+
+/* Blue panel — the single loudest surface. At most one per view. */
+.ds-card--accent {
+  background: var(--ds-surface-accent);
+  color: var(--ds-on-accent);
+}
+
+.ds-card--accent p {
+  color: var(--ds-on-accent-muted);
+}
+
+.ds-card--accent :focus-visible {
+  outline-color: var(--ds-white);
+}
+
+.ds-card--accent .ds-link {
+  color: var(--ds-on-accent);
+}
+
+.ds-card--accent .ds-link:hover {
+  color: #d7e1ff;
+}
+
+/* Whole-card link. Only interactive cards lift. */
+a.ds-card,
+.ds-card--interactive {
+  transition:
+    box-shadow var(--ds-duration-base) var(--ds-ease-standard),
+    transform var(--ds-duration-base) var(--ds-ease-out);
+}
+
+a.ds-card:hover,
+.ds-card--interactive:hover {
+  box-shadow: var(--ds-shadow-hover);
+  transform: translateY(var(--ds-lift-distance));
+}
+
+/* Photo panel — a landscape with white text on it. Hero and closing CTA.
+   <section class="ds-card ds-card--photo"><img class="ds-card__photo" …> … */
+.ds-card--photo {
+  position: relative;
+  isolation: isolate;
+  justify-content: center;
+  min-height: clamp(20rem, 42vw, 30rem);
+  padding: clamp(2rem, 6vw, 5rem);
+  background: var(--ds-photo-ground);
+  color: var(--ds-on-photo);
+  overflow: hidden;
+}
+
+.ds-card--photo::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--ds-photo-shade);
+}
+
+.ds-card__photo {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ds-card--photo p {
+  color: var(--ds-on-photo);
+}
+
+.ds-card--photo :focus-visible {
+  outline-color: var(--ds-white);
+}
+
+/* Tag — category on a case card: "SEO", "Reddit", "GEO". */
+.ds-tag {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.75rem;
+  padding: 0 0.75rem;
+  border: var(--ds-border);
+  border-radius: var(--ds-radius-full);
+  background: var(--ds-surface-raised);
+  color: var(--ds-muted);
+  font-size: var(--ds-text-caption);
+  font-weight: var(--ds-weight-medium);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* Icon chip at the top of a service card. */
+.ds-icon-chip {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--ds-radius-full);
+  background: var(--ds-accent-ambient-soft);
+  color: var(--ds-accent-ambient);
+}
+
+.ds-icon-chip svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+/* Provenance line — where a claim comes from. */
+.ds-provenance {
+  margin-bottom: var(--ds-space-5);
+  font-size: var(--ds-text-caption);
+  line-height: 1.5;
+  color: var(--ds-muted);
+}
+
+/* ---------- Stat ---------------------------------------------------------- */
+
+.ds-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.ds-stat__label {
+  font-size: var(--ds-text-caption);
+  line-height: 1.6;
+}
+
+.ds-stat__value {
+  margin-block: var(--ds-space-3);
+  font-size: var(--ds-text-stat);
+  font-weight: var(--ds-weight-medium);
+  line-height: 1.15;
+  letter-spacing: var(--ds-tracking-display);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--ds-accent);
+}
+
+.ds-card--accent .ds-stat__value {
+  color: inherit;
+}
+
+/* Caveat under a number: what it measures and what it does not. */
+.ds-stat__note {
+  max-width: 28ch;
+  font-size: var(--ds-text-caption);
+  line-height: 1.65;
+}
+
+/* ---------- Evidence bars ------------------------------------------------- */
+
+.ds-bars {
+  display: grid;
+  gap: var(--ds-space-5);
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ds-bars__row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: var(--ds-space-2) var(--ds-space-4);
+  font-size: var(--ds-text-ui);
+  line-height: var(--ds-leading-ui);
+  color: var(--ds-ink);
+}
+
+.ds-bars__value {
+  font-size: 1.5rem;
+  font-weight: var(--ds-weight-medium);
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.ds-bars__track {
+  grid-column: 1 / -1;
+  height: 0.625rem;
+  border-radius: var(--ds-radius-full);
+  background: var(--ds-chart-track);
+  overflow: hidden;
+}
+
+.ds-bars__fill {
+  display: block;
+  height: 100%;
+  width: var(--value, 0%);
+  border-radius: inherit;
+  background: var(--ds-chart-base);
+}
+
+/* The row that matters is the only blue one. */
+.ds-bars__row--highlight .ds-bars__value {
+  color: var(--ds-chart-highlight);
+}
+
+.ds-bars__row--highlight .ds-bars__fill {
+  background: var(--ds-chart-highlight);
+}
+
+/* ---------- FAQ ----------------------------------------------------------- */
+
+.ds-faq {
+  border-top: var(--ds-border);
+}
+
+.ds-faq details {
+  border-bottom: var(--ds-border);
+}
+
+.ds-faq summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--ds-space-6);
+  padding-block: 1.375rem;
+  font-size: var(--ds-text-title);
+  font-weight: var(--ds-weight-medium);
+  line-height: var(--ds-leading-ui);
+  letter-spacing: var(--ds-tracking-title);
+  list-style: none;
+  cursor: pointer;
+  transition: color var(--ds-duration-fast);
+}
+
+.ds-faq summary::-webkit-details-marker {
+  display: none;
+}
+
+.ds-faq summary:hover {
+  color: var(--ds-accent);
+}
+
+.ds-faq summary::after {
+  content: "+";
+  flex-shrink: 0;
+  font-size: 1.5rem;
+  font-weight: var(--ds-weight-regular);
+  line-height: 1.25;
+  transition: transform var(--ds-duration-fast);
+}
+
+.ds-faq details[open] summary::after {
+  transform: rotate(45deg);
+}
+
+.ds-faq details > p {
+  max-width: var(--ds-measure);
+  padding: 0 var(--ds-space-8) 1.625rem 0;
+  font-size: var(--ds-text-body);
+  line-height: var(--ds-leading-body);
+}
+
+/* ---------- Form ---------------------------------------------------------- */
+
+.ds-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5625rem;
+}
+
+.ds-field label {
+  font-size: var(--ds-text-ui);
+  font-weight: var(--ds-weight-semibold);
+  line-height: var(--ds-leading-ui);
+}
+
+.ds-input {
+  display: block;
+  width: 100%;
+  min-height: var(--ds-input-h);
+  padding: 0.8125rem 0.875rem;
+  border: 1px solid var(--ds-rule-strong);
+  border-radius: var(--ds-radius-control);
+  background: var(--ds-surface-raised);
+  color: var(--ds-ink);
+  font-size: var(--ds-text-ui); /* never below 16px: prevents iOS zoom */
+  transition: border-color var(--ds-duration-fast);
+  line-height: var(--ds-leading-ui);
+  box-shadow: none;
+}
+
+textarea.ds-input {
+  min-height: 8rem;
+  resize: vertical;
+}
+
+.ds-input::placeholder {
+  color: var(--ds-subtle);
+  opacity: 1;
+}
+
+.ds-input:hover {
+  border-color: var(--ds-ink);
+}
+
+.ds-input:focus-visible {
+  outline: var(--ds-focus-width) solid var(--ds-focus);
+  outline-offset: var(--ds-focus-offset-input);
+}
+
+.ds-input[aria-invalid="true"] {
+  border-color: var(--ds-danger);
+}
+
+.ds-field__error {
+  font-size: var(--ds-text-caption);
+  line-height: 1.6;
+  color: var(--ds-danger);
+}
+
+.ds-alert {
+  padding: 0.875rem 1.125rem;
+  border-radius: var(--ds-radius-panel);
+  background: var(--ds-danger-soft);
+  color: var(--ds-danger-ink);
+  font-size: var(--ds-text-ui);
+  line-height: 1.6;
+}
+
+/* ---------- Header -------------------------------------------------------- */
+
+.ds-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: color-mix(in srgb, var(--ds-bg) 88%, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  border-bottom: var(--ds-border);
+}
+
+.ds-header__inner {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-8);
+  min-height: var(--ds-header-h);
+}
+
+.ds-nav {
+  display: flex;
+  align-items: center;
+  gap: 1.625rem;
+  margin-left: auto;
+  font-size: var(--ds-text-ui);
+  font-weight: var(--ds-weight-medium);
+  line-height: var(--ds-leading-ui);
+  white-space: nowrap;
+}
+
+.ds-nav a {
+  padding-block: 0.8125rem;
+  border-bottom: 2px solid transparent;
+  transition:
+    color var(--ds-duration-fast),
+    border-color var(--ds-duration-fast);
+}
+
+.ds-nav a:hover,
+.ds-nav a[aria-current="page"] {
+  color: var(--ds-accent);
+  border-bottom-color: var(--ds-accent);
+}
+
+/* ---------- Footer -------------------------------------------------------- */
+
+.ds-footer {
+  padding-block: var(--ds-space-12) var(--ds-space-8);
+  font-size: var(--ds-text-ui);
+  line-height: var(--ds-leading-ui);
+}
+
+.ds-footer a {
+  transition: color var(--ds-duration-fast);
+}
+
+.ds-footer a:hover {
+  color: var(--ds-accent);
+}
+
+.ds-footer__bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ds-space-3) var(--ds-space-8);
+  margin-top: var(--ds-space-8);
+  padding-top: var(--ds-space-6);
+  border-top: var(--ds-border);
+  color: var(--ds-muted);
+  font-size: var(--ds-text-caption);
+  line-height: 1.6;
+}
+
+/* ---------- Figure with caption bar -------------------------------------- */
+
+/* Landscape image with a blue caption bar pinned to its foot. */
+.ds-figure {
+  position: relative;
+  margin: 0;
+  background: var(--ds-illustration-ground);
+  border-radius: var(--ds-radius-card);
+  overflow: hidden;
+}
+
+.ds-figure > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ds-figure figcaption {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--ds-space-3);
+  padding: 1.125rem 1.3125rem;
+  background: var(--ds-surface-accent);
+  color: var(--ds-on-accent);
+  font-size: var(--ds-text-caption);
+  line-height: var(--ds-leading-ui);
+}
+
+/* ---------- Skip link ----------------------------------------------------- */
+
+.ds-skip {
+  position: fixed;
+  top: 0.75rem;
+  left: 1.25rem;
+  z-index: 1000;
+  padding: 0.75rem 1.25rem;
+  border-radius: var(--ds-radius-control);
+  background: var(--ds-surface-inverse);
+  color: var(--ds-on-inverse);
+  transform: translateY(-180%);
+}
+
+.ds-skip:focus {
+  transform: none;
+}
+
+/* ---------- Motion -------------------------------------------------------- */
+
+@keyframes ds-rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--ds-enter-distance));
+  }
+}
+
+@keyframes ds-page-arrive {
+  from {
+    opacity: 0.5;
+    transform: translateY(6px);
+  }
+}
+
+/* First paint of a hero block. Once, never on scroll-back. */
+.ds-rise-in {
+  animation: ds-rise-in var(--ds-duration-enter) both;
+}
+
+/* Route change. */
+.ds-page-arrive {
+  animation: ds-page-arrive var(--ds-duration-page) var(--ds-ease-out) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

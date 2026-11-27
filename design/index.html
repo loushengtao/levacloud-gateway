@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Levacloud Gateway · 交互设计稿</title>
+    <link rel="icon" href="../web/brand.svg" />
+    <link rel="stylesheet" href="../web/meridian.css" />
+    <link rel="stylesheet" href="meridian-components.css" />
+    <link rel="stylesheet" href="prototype.css" />
+    <script defer src="prototype.js"></script>
+  </head>
+  <body>
+    <div class="shell">
+      <aside class="sidebar">
+        <div class="identity">
+          <img src="../web/brand.svg" width="38" height="38" alt="" />
+          <div><b>Levacloud</b><span>Gateway</span></div>
+        </div>
+        <nav aria-label="网关导航" id="nav"></nav>
+        <div class="rail-footer">
+          <div class="local">
+            <i class="dot"></i><strong>本机网关在线</strong>
+          </div>
+          <code>127.0.0.1:3426</code>
+        </div>
+      </aside>
+      <div class="body">
+        <div class="toolbar">
+          <div class="crumb">
+            <span>本机工作区</span><span aria-hidden="true">/</span
+            ><b id="crumb"></b>
+          </div>
+          <div class="tools">
+            <span class="sample">示例数据</span
+            ><label class="scenario"
+              ><span class="sr">预览场景</span
+              ><select id="scenario" aria-label="预览场景">
+                <option value="wallet">单 Key · 钱包</option>
+                <option value="limited">单 Key · 时段额度</option>
+                <option value="stream">流式响应中</option>
+                <option value="pool">双 Key · 限流接续</option>
+                <option value="empty">首次接入</option>
+                <option value="stale">额度读取失败</option>
+              </select></label
+            ><button
+              id="theme"
+              class="icon-btn"
+              aria-label="切换深色外观"
+            ></button>
+          </div>
+        </div>
+        <main id="workspace" tabindex="-1"></main>
+      </div>
+    </div>
+  </body>
+</html>
