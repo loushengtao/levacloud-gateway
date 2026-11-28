@@ -105,13 +105,15 @@ function writeDemo(id) {
     }
   }
 }
-window.addEventListener("pigeon-manage-access", () => {
+function openAccess() {
   renderBinding(true);
   keyInput.focus();
-});
+}
+$("rebind").onclick = openAccess;
+window.addEventListener("pigeon-manage-access", openAccess);
 $("cancel-key").onclick = () => {
   renderBinding(false);
-  $("refresh").focus();
+  $("rebind").focus();
 };
 $("fill-demo").onclick = () => {
   keyInput.value = demoKeys[boundProfile === "limited" ? "wallet" : "limited"];
@@ -149,7 +151,7 @@ $("key-form").onsubmit = (event) => {
     writeDemo(next);
     renderBinding(false);
     announce(replacing ? "已更换密钥" : "已绑定密钥");
-    $("refresh").focus();
+    $("rebind").focus();
   }, 320);
 };
 const records = {
@@ -209,7 +211,6 @@ function showQuota() {
     windows.push({ id: "7d-fable", usedPercent: 26, remainingPercent: 74 });
   pigeonQuotaView.render(
     $("numbers"),
-    $("map-plan-name"),
     { routePlan, windows, wallet },
     "",
     pigeonPreferences.current(),

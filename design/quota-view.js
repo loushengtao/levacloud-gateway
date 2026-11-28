@@ -7,6 +7,18 @@ const pigeonQuotaView = (() => {
     minute: "2-digit",
     hour12: false,
   });
+  const toggle = document.getElementById("quota-toggle");
+  const content = document.getElementById("quota-content");
+  toggle.addEventListener("click", () => {
+    content.hidden = !content.hidden;
+    toggle.setAttribute("aria-expanded", String(!content.hidden));
+  });
+  function setPlan(name, assumed = false) {
+    for (const label of document.querySelectorAll("[data-plan-label]")) {
+      label.textContent = name;
+      label.title = assumed ? "默认展示档位，套餐待服务端确认" : name;
+    }
+  }
   function element(tag, text, cls) {
     const node = document.createElement(tag);
     if (text != null) node.textContent = text;
@@ -57,24 +69,16 @@ const pigeonQuotaView = (() => {
     node.append(bar);
     return node;
   }
-  function render(container, planLabel, q, billingPlan, prefs) {
+  function render(container, q, billingPlan, prefs) {
     const plan = tier(q, billingPlan),
       windows = q.windows || [];
-    planLabel.textContent = plan.name;
-    planLabel.title = plan.assumed
-      ? "默认展示档位，套餐待服务端确认"
-      : plan.name;
-    planLabel.setAttribute(
-      "aria-label",
-      plan.assumed ? plan.name + "，" + planLabel.title : plan.name,
-    );
+    setPlan(plan.name, plan.assumed);
     const selected = prefs.quotaMode === "custom" ? prefs.quotaWindow : "all";
     const expected = [
       ["5h", "5 小时额度"],
-      ["7d", "7 天周额度"],
+      ["7d", "每周 · 所有模型"],
     ];
-    if (plan.name === "Ultra Plan")
-      expected.push(["7d-fable", "Fable 专属周额度"]);
+    if (plan.name === "Ultra Plan") expected.push(["7d-fable", "每周 · Fable"]);
     const nodes = [];
     for (const [id, label] of expected) {
       if (
@@ -100,5 +104,5 @@ const pigeonQuotaView = (() => {
       nodes.push(element("p", "订阅状态 · " + q.status, "caption"));
     container.replaceChildren(...nodes);
   }
-  return { render };
+  return { render, setPlan };
 })();

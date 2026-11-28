@@ -130,7 +130,31 @@
             </section>
             <section class="quota" aria-labelledby="quota-heading">
               <div class="section-line">
-                <h2 id="quota-heading">订阅额度</h2>
+                <h2 id="quota-heading">
+                  <button
+                    type="button"
+                    id="quota-toggle"
+                    aria-expanded="false"
+                    aria-controls="quota-content"
+                  >
+                    <svg
+                      class="quota-chevron"
+                      aria-hidden="true"
+                      viewBox="0 0 12 12"
+                    >
+                      <path
+                        d="m4 2.5 3.5 3.5L4 9.5"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.6"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      />
+                    </svg>
+                    <span>订阅额度</span
+                    ><span class="quota-plan" data-plan-label></span>
+                  </button>
+                </h2>
                 <div class="key-meta">
                   <button
                     id="refresh"
@@ -140,10 +164,20 @@
                   >
                     <span data-symbol="refresh"></span>
                   </button>
+                  <button
+                    type="button"
+                    id="rebind"
+                    class="utility-button"
+                    aria-controls="binding"
+                  >
+                    更换绑定
+                  </button>
                 </div>
               </div>
-              <div id="numbers"></div>
-              <p id="quota-status" role="status"></p>
+              <div id="quota-content" hidden>
+                <div id="numbers"></div>
+                <p id="quota-status" role="status"></p>
+              </div>
             </section>
             <section class="connection-map" aria-label="连接路径">
               <button
@@ -187,7 +221,7 @@
                     d="m12 3 8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"
                   />
                 </svg>
-                <strong id="map-plan-name">读取中…</strong>
+                <strong id="map-plan-name" data-plan-label>读取中…</strong>
               </div>
             </section>
             <code id="cli-command" hidden></code>

@@ -108,6 +108,7 @@ async function bind(imported) {
     binding(false);
     renderQuota();
     status("订阅已绑定");
+    $("rebind").focus();
   } catch (e) {
     $("form-status").textContent = e.message;
   } finally {
@@ -142,7 +143,6 @@ function renderQuota() {
   }
   pigeonQuotaView.render(
     n,
-    $("map-plan-name"),
     lastQuota,
     billingPlan,
     pigeonPreferences.current(),
@@ -162,8 +162,7 @@ async function refresh() {
     renderQuota();
     $("quota-status").textContent = "更新于 " + clock(q.checked);
   } catch (e) {
-    if (job === quotaJob && !lastQuota)
-      $("map-plan-name").textContent = "套餐未获取";
+    if (job === quotaJob && !lastQuota) pigeonQuotaView.setPlan("套餐未获取");
     if (job === quotaJob)
       $("quota-status").textContent =
         e.message +
@@ -256,9 +255,7 @@ async function loadState(force = false) {
       lastQuota = null;
       planLookup++;
       billingPlan = "";
-      $("map-plan-name").textContent = "读取中…";
-      $("map-plan-name").removeAttribute("title");
-      $("map-plan-name").removeAttribute("aria-label");
+      pigeonQuotaView.setPlan("读取中…");
       lastCheck = 0;
       $("quota-status").textContent = "";
       $("refresh").disabled = false;
@@ -290,11 +287,15 @@ function openAccess() {
   binding(true);
   $("candidate-key").focus();
 }
+$("rebind").onclick = openAccess;
 window.addEventListener("pigeon-manage-access", () => {
   wantAccess = true;
   openAccess();
 });
-$("cancel-key").onclick = () => binding(false);
+$("cancel-key").onclick = () => {
+  binding(false);
+  $("rebind").focus();
+};
 $("forget-key").onclick = async () => {
   if ($("forget-key").textContent !== "确认移除") {
     $("forget-key").textContent = "确认移除";
@@ -371,7 +372,7 @@ window.addEventListener("pigeon-hide", () => {
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && !$("settings-window").open) {
     if (editing && state?.bound && !busy) {
-      binding(false);
+      $("cancel-key").click();
       return;
     }
     bridge?.postMessage({ close: true });
