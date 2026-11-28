@@ -16,14 +16,14 @@ type counters struct {
 	Output *int64 `json:"output_tokens,omitempty"`
 }
 type requestRecord struct {
-	Started   time.Time `json:"started"`
-	Model     string    `json:"model,omitempty"`
-	Requested string    `json:"requested,omitempty"`
-	Status    int       `json:"status"`
-	Complete  bool      `json:"complete"`
-	Duration  int64     `json:"duration"`
-	First     *int64    `json:"first,omitempty"`
-	Usage     counters  `json:"usage"`
+	Started time.Time `json:"started"`
+	Model   string    `json:"model,omitempty"`
+
+	Status   int      `json:"status"`
+	Complete bool     `json:"complete"`
+	Duration int64    `json:"duration"`
+	First    *int64   `json:"first,omitempty"`
+	Usage    counters `json:"usage"`
 }
 
 func (m *counters) merge(v counters) {
@@ -55,8 +55,8 @@ type observation struct {
 	eof, stopped, failed bool
 }
 
-func (s *store) observe(resp *http.Response, id, model string, generation uint64, start time.Time) {
-	resp.Body = &observation{ReadCloser: resp.Body, store: s, client: id, generation: generation, record: requestRecord{Started: start, Status: resp.StatusCode, Requested: model},
+func (s *store) observe(resp *http.Response, id string, generation uint64, start time.Time) {
+	resp.Body = &observation{ReadCloser: resp.Body, store: s, client: id, generation: generation, record: requestRecord{Started: start, Status: resp.StatusCode},
 		sse: strings.Contains(strings.ToLower(resp.Header.Get("Content-Type")), "text/event-stream")}
 }
 

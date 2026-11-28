@@ -241,10 +241,6 @@ function togglePanel(open) {
 function showRequest() {
   const r = records[client];
   const usage = scene === "unknown" ? null : r.usage;
-  const prefs = pigeonPreferences.current();
-  $("next-model").hidden = prefs.modelMode !== "custom";
-  $("next-model").textContent =
-    "新请求模型 · " + modelName(prefs[client + "Model"]);
   const input = usage ? usage.input + usage.read + usage.write : null;
   const contextRatio =
     input != null && r.capacity > 0 ? input / r.capacity : null;

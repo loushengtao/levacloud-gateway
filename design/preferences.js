@@ -15,7 +15,7 @@ const pigeonPreferences = (() => {
     ["pink", "粉色", "#bf2878", "#ee92bf"],
     ["gray", "石墨", "#53575f", "#babdc7"],
   ];
-  const ids = catalog.map(([id]) => id);
+
   const values = {
     appearance: ["system", "light", "dark"],
     contrast: ["off", "on"],
@@ -27,15 +27,11 @@ const pigeonPreferences = (() => {
     quotaWindow: ["all", "five", "week"],
     quotaMetric: ["remaining", "used"],
     resetTime: ["on", "off"],
-    modelMode: ["preset", "custom"],
-    desktopModel: ids,
-    cliModel: ids,
   };
   const defaults = Object.fromEntries(
     Object.entries(values).map(([key, options]) => [key, options[0]]),
   );
-  defaults.desktopModel = "claude-fable-5-2";
-  defaults.cliModel = "claude-sonnet-5-5";
+
   const storageKey = "pigeon-preview-preferences-v1";
   const native = window.webkit?.messageHandlers?.panel;
   const media = matchMedia("(prefers-color-scheme: dark)");

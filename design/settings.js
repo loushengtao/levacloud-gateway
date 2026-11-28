@@ -11,7 +11,6 @@
   const tabs = {
     general: "常规",
     quota: "额度",
-    models: "模型",
     updates: "版本更新",
   };
   let tab = Object.hasOwn(tabs, params.get("tab"))
@@ -19,7 +18,7 @@
     : "general";
   let updateState = "";
   let checking = false;
-  const { catalog, accents, defaults } = pigeonPreferences;
+  const { accents, defaults } = pigeonPreferences;
   const installed = window.pigeonBundleVersion || { version: "1.1", build: 2 };
   function segment(key, label, options, p) {
     return (
@@ -108,9 +107,8 @@
     ["custom", "自定义"],
   ];
   function rows(p) {
-    const customQuota = p.quotaMode === "custom",
-      customModels = p.modelMode === "custom";
-    const name = (id) => catalog.find(([key]) => key === id)?.[1];
+    const customQuota = p.quotaMode === "custom";
+
     const quota = customQuota ? p : defaults;
     return {
       general: [
@@ -200,21 +198,6 @@
                 quota,
               )
             : "显示",
-        ],
-      ],
-      models: [
-        ["新请求模型", segment("modelMode", "新请求模型", modes, p)],
-        [
-          "Claude Desktop",
-          customModels
-            ? select("desktopModel", "Claude Desktop 模型", catalog, p)
-            : name(defaults.desktopModel),
-        ],
-        [
-          "Claude Code CLI",
-          customModels
-            ? select("cliModel", "Claude Code CLI 模型", catalog, p)
-            : name(defaults.cliModel),
         ],
       ],
       updates: [

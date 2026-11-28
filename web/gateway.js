@@ -268,12 +268,8 @@ function renderReport() {
         " / 输入 " +
         format.format(input);
   $("model-time").textContent = r
-    ? modelName(r.model || r.requested) + " · " + clock(r.started)
+    ? modelName(r.model) + " · " + clock(r.started)
     : "暂无记录";
-  const prefs = pigeonPreferences.current();
-  $("next-model").hidden = prefs.modelMode !== "custom";
-  $("next-model").textContent =
-    "新请求模型 · " + modelName(prefs[client + "Model"]);
 }
 function selectClient(id) {
   client = id;

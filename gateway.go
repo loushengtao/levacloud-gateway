@@ -96,26 +96,18 @@ func (s *service) relay(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	start := time.Now()
-	model := ""
-	if r.Method == "POST" && id != "" {
-		model = s.store.effectiveModel(id)
-		if err := applyModel(r, model); err != nil {
-			problem(w, 400, "invalid_request_error", err.Error())
-			return
-		}
-	}
+	// Hand the native request body directly to the reverse proxy. Model selection,
+	// prompt construction and the on-wire encoding belong to the client.
 	proxy := httputil.ReverseProxy{
 		Rewrite: func(p *httputil.ProxyRequest) {
 			p.SetURL(s.target)
 			p.Out.Host = s.target.Host
+			endToEnd := p.Out.Header
 			p.Out.Header = make(http.Header)
 			for _, name := range []string{"Content-Type", "Content-Encoding", "Accept", "User-Agent", "Anthropic-Version", "Anthropic-Beta", "X-App", "X-Stainless-Lang", "X-Stainless-Package-Version", "X-Stainless-OS", "X-Stainless-Arch", "X-Stainless-Runtime", "X-Stainless-Runtime-Version", "X-Claude-Code-Session-Id"} {
-				for _, v := range p.In.Header.Values(name) {
+				for _, v := range endToEnd.Values(name) {
 					p.Out.Header.Add(name, v)
 				}
-			}
-			if p.Out.Header.Get("Anthropic-Version") == "" {
-				p.Out.Header.Set("Anthropic-Version", "2023-06-01")
 			}
 			p.Out.Header.Set("X-Api-Key", c.Key)
 		},
@@ -131,13 +123,13 @@ func (s *service) relay(w http.ResponseWriter, r *http.Request) {
 				resp.ContentLength = -1
 			}
 			if id != "" && r.URL.Path == "/v1/messages" {
-				s.store.observe(resp, id, model, generation, start)
+				s.store.observe(resp, id, generation, start)
 			}
 			return nil
 		},
 		ErrorHandler: func(w http.ResponseWriter, r *http.Request, err error) {
 			if id != "" && r.URL.Path == "/v1/messages" {
-				s.store.remember(id, generation, requestRecord{Started: start, Status: 502, Requested: model, Duration: time.Since(start).Milliseconds()})
+				s.store.remember(id, generation, requestRecord{Started: start, Status: 502, Duration: time.Since(start).Milliseconds()})
 			}
 			problem(w, 502, "api_error", "无法连接 Levacloud")
 		},
@@ -166,7 +158,12 @@ func (s *service) console(w http.ResponseWriter, r *http.Request) {
 		jsonOut(w, 200, map[string]any{"bound": c.Key != "", "suffix": suffix, "base": "http://" + s.host, "canImport": err == nil, "version": version, "preferences": prefs, "records": records, "generation": generation})
 	case "POST /console/preferences":
 		var prefs map[string]string
-		if json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&prefs) != nil || prefs == nil || !validPreferences(prefs) {
+		if json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&prefs) != nil || prefs == nil {
+			problem(w, 400, "invalid_request_error", "偏好设置无效")
+			return
+		}
+		discardModelPreferences(prefs)
+		if !validPreferences(prefs) {
 			problem(w, 400, "invalid_request_error", "偏好设置无效")
 			return
 		}

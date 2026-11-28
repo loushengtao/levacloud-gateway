@@ -1,8 +1,6 @@
 package main
 
 import (
-	"bytes"
-	"compress/gzip"
 	"context"
 	"crypto/hmac"
 	"crypto/sha256"
@@ -22,7 +20,7 @@ import (
 	"time"
 )
 
-const version = "1.2.2"
+const version = "1.2.3"
 const repoName = "loushengtao/levacloud-gateway"
 const releasesPage = "https://github.com/" + repoName + "/releases/latest"
 
@@ -30,8 +28,13 @@ var options = map[string][]string{
 	"appearance": {"system", "light", "dark"}, "contrast": {"off", "on"}, "accent": {"blue", "indigo", "teal", "green", "orange", "pink", "gray"},
 	"patterns": {"off", "on"}, "motion": {"system", "reduced"}, "scale": {"100", "110", "125"},
 	"quotaMode": {"preset", "custom"}, "quotaWindow": {"all", "five", "week"}, "quotaMetric": {"remaining", "used"}, "resetTime": {"on", "off"},
-	"modelMode": {"preset", "custom"}, "desktopModel": {"claude-fable-5-2", "claude-opus-5-5", "claude-sonnet-5-5", "claude-fable-5"},
-	"cliModel": {"claude-sonnet-5-5", "claude-fable-5-2", "claude-opus-5-5", "claude-fable-5"},
+}
+
+// Older installs and already-open settings windows may still carry these keys.
+func discardModelPreferences(p map[string]string) {
+	delete(p, "modelMode")
+	delete(p, "desktopModel")
+	delete(p, "cliModel")
 }
 
 func validPreferences(p map[string]string) bool {
@@ -58,7 +61,11 @@ func (s *store) readPreferences() error {
 		return err
 	}
 	var p map[string]string
-	if json.Unmarshal(data, &p) != nil || !validPreferences(p) {
+	if err := json.Unmarshal(data, &p); err != nil {
+		return err
+	}
+	discardModelPreferences(p)
+	if !validPreferences(p) {
 		return errors.New("无法读取 Pigeon 偏好设置")
 	}
 	s.prefs = p
@@ -98,59 +105,6 @@ func identify(r *http.Request, root string) (string, bool) {
 		return "cli", true
 	}
 	return "", true
-}
-func (s *store) effectiveModel(id string) string {
-	if id != "cli" && id != "desktop" {
-		return ""
-	}
-	s.mu.RLock()
-	defer s.mu.RUnlock()
-	key := id + "Model"
-	if s.prefs["modelMode"] == "custom" && s.prefs[key] != "" {
-		return s.prefs[key]
-	}
-	return options[key][0]
-}
-func applyModel(r *http.Request, model string) error {
-	if model == "" {
-		return nil
-	}
-	var reader io.Reader = r.Body
-	switch strings.ToLower(r.Header.Get("Content-Encoding")) {
-	case "", "identity":
-	case "gzip":
-		gz, err := gzip.NewReader(r.Body)
-		if err != nil {
-			return err
-		}
-		defer gz.Close()
-		reader = gz
-	default:
-		return errors.New("不支持此请求的压缩格式")
-	}
-	const maxSize = 64 << 20
-	data, err := io.ReadAll(io.LimitReader(reader, maxSize+1))
-	if err != nil {
-		return err
-	}
-	if len(data) > maxSize {
-		return errors.New("请求超过 64 MiB")
-	}
-	var fields map[string]json.RawMessage
-	if json.Unmarshal(data, &fields) != nil || fields == nil {
-		return errors.New("请求正文必须是 JSON 对象")
-	}
-	fields["model"], _ = json.Marshal(model)
-	data, err = json.Marshal(fields)
-	if err != nil {
-		return err
-	}
-	r.Body.Close()
-	r.Body = io.NopCloser(bytes.NewReader(data))
-	r.ContentLength = int64(len(data))
-	r.Header.Del("Content-Encoding")
-	r.Header.Del("Content-Length")
-	return nil
 }
 
 var releaseVersion = regexp.MustCompile(`^v?([0-9]+)\.([0-9]+)\.([0-9]+)$`)

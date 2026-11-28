@@ -7,11 +7,6 @@
 #settings-content {
   zoom: var(--pigeon-scale, 1);
 }
-#next-model {
-  margin: 0 0 7px;
-  font-size: 11px;
-  color: var(--muted);
-}
 #settings-window {
   width: min(780px, calc(100vw - 28px));
   max-height: min(660px, calc(100dvh - 36px));
