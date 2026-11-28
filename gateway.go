@@ -19,7 +19,7 @@ const upstream = "https://levacloud.cc/sub2api"
 const address = "127.0.0.1:3426"
 const baseURL = "http://" + address
 
-//go:embed web design/prototype.css design/settings.css design/preferences.js design/settings.js design/icons/*.svg
+//go:embed web design/prototype.css design/settings.css design/preferences.js design/settings.js design/quota-view.js design/icons/*.svg
 var assets embed.FS
 
 type service struct {

@@ -40,30 +40,42 @@ func run() error {
 		if err != nil {
 			return fmt.Errorf("请确认网关正在运行：%w", err)
 		}
+		tier := q.RoutePlan
+		if tier == "" {
+			tier, _ = billingTier(context.Background(), fixedClient(), upstream, c.Key)
+		}
+		if tier == "" && q.Balance != nil {
+			tier = "Ultra Plan"
+			fmt.Println(tier + "（默认展示）")
+		} else if tier != "" {
+			fmt.Println(tier)
+		}
 		if q.Balance != nil {
-			fmt.Printf("钱包可用余额 $%.4f\n", *q.Balance)
-		} else if q.Plan != "" {
-			fmt.Println(q.Plan)
+			fmt.Printf("可用余额 $%.4f USD\n", *q.Balance)
 		}
 		if q.Status != "" {
 			fmt.Println("Key 状态", q.Status)
 		}
 		for _, w := range q.Windows {
-			fmt.Printf("%s · %s　已用 $%.2f / $%.2f　剩余 $%.2f", w.Scope, w.Label, w.Used, w.Limit, w.Remaining)
+			fmt.Printf("%s · %s　已用 %s / %s　剩余 %s", w.Scope, w.Label, w.amount(w.Used), w.amount(w.Limit), w.amount(w.Remaining))
 			if w.Reset != nil {
 				fmt.Printf("　重置 %s", w.Reset.Local().Format("01-02 15:04 MST"))
 			}
 			fmt.Println()
 		}
-		for _, period := range []struct{ id, label string }{{"5h", "5 小时额度"}, {"7d", "周额度"}} {
+		periods := map[string]string{"5h": "5 小时额度", "7d": "7 天周额度", "7d-fable": "Fable 专属周额度"}
+		for _, id := range []string{"5h", "7d", "7d-fable"} {
+			if id == "7d-fable" && tier != "Ultra Plan" {
+				continue
+			}
 			found := false
 			for _, w := range q.Windows {
-				if w.ID == period.id {
+				if w.ID == id {
 					found = true
 				}
 			}
 			if !found {
-				fmt.Println(period.label, "供应商未提供")
+				fmt.Println(periods[id], "供应商未提供")
 			}
 		}
 		return nil

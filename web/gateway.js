@@ -9,26 +9,12 @@ const format = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 1,
   notation: "compact",
 });
-const usd = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 4,
-});
 const clock = (t) =>
   new Date(t).toLocaleTimeString("zh-CN", {
     hour12: false,
     hour: "2-digit",
     minute: "2-digit",
     second: "2-digit",
-  });
-const date = (t) =>
-  new Date(t).toLocaleString("zh-CN", {
-    month: "numeric",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
   });
 let state = null,
   lastQuota = null,
@@ -129,14 +115,6 @@ let planLookup = 0,
   billingPlan = "";
 async function updatePlan(q) {
   const turn = ++planLookup;
-  const fallback =
-    q.balance != null
-      ? "钱包计费"
-      : q.windows?.some((w) => w.scope === "套餐共享")
-        ? "订阅套餐"
-        : "套餐未标明";
-  const label = $("map-plan-name");
-  label.textContent = q.routePlan || billingPlan || fallback;
   if (q.routePlan) {
     billingPlan = "";
     return;
@@ -145,13 +123,11 @@ async function updatePlan(q) {
     const result = await api("plan");
     if (turn !== planLookup) return;
     billingPlan = result.name || "";
-    label.textContent = billingPlan || fallback;
   } catch {
-    if (turn === planLookup) {
-      billingPlan = "";
-      label.textContent = fallback;
-    }
+    if (turn !== planLookup) return;
+    billingPlan = "";
   }
+  renderQuota();
 }
 function renderQuota() {
   if (!state?.bound) return;
@@ -162,44 +138,13 @@ function renderQuota() {
     n.append(el("p", "等待读取额度", "caption"));
     return;
   }
-  const q = lastQuota,
-    p = pigeonPreferences.current();
-  if (q.balance != null) {
-    const amount = el("div", usd.format(q.balance), "wallet-value");
-    amount.append(el("small", "USD 可用余额"));
-    n.append(amount);
-  }
-  let count = 0;
-  for (const w of q.windows || []) {
-    const selected = p.quotaMode === "custom" ? p.quotaWindow : "all";
-    if (selected !== "all" && w.id !== (selected === "week" ? "7d" : "5h"))
-      continue;
-    const used = p.quotaMode === "custom" && p.quotaMetric === "used",
-      pct = (100 * (used ? w.used : w.remaining)) / w.limit;
-    const row = el("div", null, "quota-row"),
-      label = el("div", null, "quota-label");
-    label.append(
-      el("span", w.label + (w.scope === "套餐共享" ? " · 共享" : ""), "period"),
-    );
-    if (w.reset && (p.quotaMode !== "custom" || p.resetTime === "on"))
-      label.append(el("span", date(w.reset) + " 重置", "reset"));
-    label.append(
-      el("strong", (used ? "已用 " : "剩余 ") + Math.round(pct) + "%"),
-    );
-    const bar = el("progress");
-    bar.max = 100;
-    bar.value = Math.min(100, Math.max(0, pct));
-    bar.setAttribute("aria-label", w.label);
-    row.title = "已用 " + usd.format(w.used) + " / " + usd.format(w.limit);
-    row.append(label, bar);
-    n.append(row);
-    count++;
-  }
-  if (!count && q.balance == null)
-    n.append(el("p", "供应商未返回所选窗口。", "caption"));
-  if (q.expires) n.append(el("p", "到期 " + date(q.expires), "caption"));
-  if (q.status && q.status !== "active")
-    n.append(el("p", "Key 状态 · " + q.status, "caption"));
+  pigeonQuotaView.render(
+    n,
+    $("map-plan-name"),
+    lastQuota,
+    billingPlan,
+    pigeonPreferences.current(),
+  );
 }
 async function refresh() {
   if (!state?.bound || separate || busy) return;
@@ -310,6 +255,8 @@ async function loadState(force = false) {
       planLookup++;
       billingPlan = "";
       $("map-plan-name").textContent = "读取中…";
+      $("map-plan-name").removeAttribute("title");
+      $("map-plan-name").removeAttribute("aria-label");
       lastCheck = 0;
       $("quota-status").textContent = "";
       $("refresh").disabled = false;

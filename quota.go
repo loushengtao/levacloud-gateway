@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strings"
 	"time"
 )
 
@@ -14,11 +15,20 @@ type window struct {
 	ID        string     `json:"id"`
 	Label     string     `json:"label"`
 	Scope     string     `json:"scope"`
+	Unit      string     `json:"unit,omitempty"`
 	Limit     float64    `json:"limit"`
 	Used      float64    `json:"used"`
 	Remaining float64    `json:"remaining"`
 	Reset     *time.Time `json:"reset,omitempty"`
 }
+
+func (w window) amount(v float64) string {
+	if w.Unit == "" || w.Unit == "USD" {
+		return fmt.Sprintf("$%.2f", v)
+	}
+	return fmt.Sprintf("%g %s", v, w.Unit)
+}
+
 type quota struct {
 	RoutePlan string     `json:"routePlan,omitempty"`
 	Windows   []window   `json:"windows"`
@@ -44,6 +54,8 @@ type usageReply struct {
 	Limits  []struct {
 		amounts
 		Period string     `json:"window"`
+		Unit   string     `json:"unit"`
+		Model  string     `json:"model"`
 		Reset  *time.Time `json:"reset_at"`
 	} `json:"rate_limits"`
 	Subscription *struct {
@@ -58,6 +70,21 @@ type usageReply struct {
 	} `json:"subscription"`
 }
 
+// Only the authenticated key's rate_limits collection reaches this decoder.
+func keyWindow(period, model string) string {
+	model = strings.ToLower(strings.TrimSpace(model))
+	if period == "7d-fable" || period == "7d_oi" {
+		return "7d-fable"
+	}
+	if model == "" {
+		return period
+	}
+	if period == "7d" && (model == "fable" || strings.HasPrefix(model, "claude-fable-")) {
+		return "7d-fable"
+	}
+	return ""
+}
+
 func readQuota(body io.Reader, now time.Time) (quota, error) {
 	var r usageReply
 	if err := json.NewDecoder(io.LimitReader(body, 4<<20)).Decode(&r); err != nil || (r.Mode != "quota_limited" && r.Mode != "unrestricted") {
@@ -67,7 +94,7 @@ func readQuota(body io.Reader, now time.Time) (quota, error) {
 	if r.Valid != nil && !*r.Valid && q.Status == "" {
 		q.Status = "disabled"
 	}
-	add := func(id, label, scope string, a amounts, reset *time.Time) {
+	add := func(id, label, scope, unit string, a amounts, reset *time.Time) {
 		if a.Limit == nil || *a.Limit <= 0 || a.Used == nil || *a.Used < 0 {
 			return
 		}
@@ -75,18 +102,18 @@ func readQuota(body io.Reader, now time.Time) (quota, error) {
 		if a.Remaining != nil {
 			left = max(0, *a.Remaining)
 		}
-		q.Windows = append(q.Windows, window{id, label, scope, *a.Limit, *a.Used, left, reset})
+		q.Windows = append(q.Windows, window{ID: id, Label: label, Scope: scope, Unit: strings.TrimSpace(unit), Limit: *a.Limit, Used: *a.Used, Remaining: left, Reset: reset})
 	}
-	for _, p := range []struct{ id, label string }{{"5h", "5 小时额度"}, {"7d", "周额度"}, {"1d", "日额度"}} {
+	for _, p := range []struct{ id, label string }{{"5h", "5 小时额度"}, {"7d", "7 天周额度"}, {"7d-fable", "Fable 专属周额度"}, {"1d", "日额度"}} {
 		for _, v := range r.Limits {
-			if v.Period == p.id {
-				add(p.id, p.label, "Key", v.amounts, v.Reset)
+			if keyWindow(v.Period, v.Model) == p.id {
+				add(p.id, p.label, "Key", v.Unit, v.amounts, v.Reset)
 				break
 			}
 		}
 	}
 	if r.Total != nil {
-		add("total", "总额度", "Key", *r.Total, nil)
+		add("total", "总额度", "Key", "USD", *r.Total, nil)
 	}
 	if s := r.Subscription; s != nil {
 		var reset *time.Time
@@ -96,9 +123,9 @@ func readQuota(body io.Reader, now time.Time) (quota, error) {
 				reset = &t
 			}
 		}
-		add("7d", "周额度", "套餐共享", amounts{Limit: s.WeekLimit, Used: s.WeekUsed}, reset)
-		add("1d", "日额度", "套餐共享", amounts{Limit: s.DayLimit, Used: s.DayUsed}, nil)
-		add("month", "月额度", "套餐共享", amounts{Limit: s.MonthLimit, Used: s.MonthUsed}, nil)
+		add("7d", "7 天周额度", "套餐共享", "USD", amounts{Limit: s.WeekLimit, Used: s.WeekUsed}, reset)
+		add("1d", "日额度", "套餐共享", "USD", amounts{Limit: s.DayLimit, Used: s.DayUsed}, nil)
+		add("month", "月额度", "套餐共享", "USD", amounts{Limit: s.MonthLimit, Used: s.MonthUsed}, nil)
 		if s.Expires != nil {
 			q.Expires = s.Expires
 		}

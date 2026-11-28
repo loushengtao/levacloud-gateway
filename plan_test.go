@@ -46,3 +46,35 @@ func TestBillingTier(t *testing.T) {
 		})
 	}
 }
+
+func TestFableAndGeneralKeyWindowsAreDistinct(t *testing.T) {
+	raw := `{"mode":"quota_limited","planName":"UltraPlan","rate_limits":[
+ {"window":"7d","model":"claude-fable-5-2","limit":50,"used":50,"remaining":0,"unit":"requests","reset_at":"2026-12-01T01:00:00Z"},
+ {"window":"7d","model":"other-model","limit":1,"used":1},
+ {"window":"7d","limit":300,"used":25},
+ {"window":"5h","limit":10,"used":0}
+ ]}`
+	q, err := readQuota(strings.NewReader(raw), time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if q.RoutePlan != "Ultra Plan" || len(q.Windows) != 3 {
+		t.Fatalf("unexpected quota: %+v", q)
+	}
+	if q.Windows[0].ID != "5h" || q.Windows[0].Remaining != 10 || q.Windows[1].ID != "7d" || q.Windows[1].Used != 25 {
+		t.Fatalf("general windows mixed with model quotas: %+v", q.Windows)
+	}
+	f := q.Windows[2]
+	if f.ID != "7d-fable" || f.Remaining != 0 || f.Unit != "requests" || f.Reset == nil {
+		t.Fatal(f)
+	}
+	for _, id := range []string{"7d-fable", "7d_oi"} {
+		if keyWindow(id, "") != "7d-fable" {
+			t.Fatal(id)
+		}
+	}
+	q, err = readQuota(strings.NewReader(`{"mode":"unrestricted","balance":5,"seven_day_fable":{"utilization":91}}`), time.Now())
+	if err != nil || len(q.Windows) > 0 {
+		t.Fatal("account-level utilization is not a key quota", q, err)
+	}
+}

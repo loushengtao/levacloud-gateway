@@ -192,46 +192,32 @@ function shownTokens(value) {
 function announce(text) {
   $("feedback").textContent = "示例 · " + text;
 }
-function bar(title, remainingPercent, reset) {
-  const prefs = pigeonPreferences.current();
-  const custom = prefs.quotaMode === "custom";
-  const used = custom && prefs.quotaMetric === "used";
-  const percent = used ? 100 - remainingPercent : remainingPercent;
-  const label = used ? "已用" : "剩余";
-  if (custom && prefs.resetTime === "off") reset = "";
-  return (
-    '<div class="quota-row"><div class="quota-label"><span class="period">' +
-    title +
-    '</span><span class="reset">' +
-    reset +
-    "</span><strong>" +
-    label +
-    " " +
-    percent +
-    '%</strong></div><progress aria-label="' +
-    title +
-    label +
-    '额度" value="' +
-    percent +
-    '" max="100"></progress></div>'
-  );
-}
 function showQuota() {
-  const wallet = boundProfile === "wallet";
   if (!boundProfile) return;
   $("key-name").textContent = "•••• " + suffix();
-  const p = pigeonPreferences.current();
-  const displayWindow = p.quotaMode === "custom" ? p.quotaWindow : "all";
+  const wallet = boundProfile === "wallet";
   const tiers = { pro: "Pro Plan", max: "Max Plan", ultra: "Ultra Plan" };
-  $("map-plan-name").textContent = wallet
-    ? "钱包计费"
-    : Object.hasOwn(tiers, query.get("plan"))
-      ? tiers[query.get("plan")]
-      : "Max Plan";
-  $("numbers").innerHTML = wallet
-    ? '<div class="wallet-value">$268.40<small>USD 可用余额</small></div>'
-    : (displayWindow !== "week" ? bar("5 小时", 62, "16:00 重置") : "") +
-      (displayWindow !== "five" ? bar("7 天", 84, "周一 09:00 重置") : "");
+  const choice = query.get("plan");
+  const routePlan = Object.hasOwn(tiers, choice)
+    ? tiers[choice]
+    : wallet
+      ? ""
+      : "Ultra Plan";
+  const windows = wallet
+    ? []
+    : [
+        { id: "5h", limit: 100, used: 38, remaining: 62 },
+        { id: "7d", limit: 100, used: 16, remaining: 84 },
+      ];
+  if (!wallet && routePlan === "Ultra Plan")
+    windows.push({ id: "7d-fable", limit: 100, used: 26, remaining: 74 });
+  pigeonQuotaView.render(
+    $("numbers"),
+    $("map-plan-name"),
+    { routePlan, windows, balance: wallet ? 268.4 : null },
+    "",
+    pigeonPreferences.current(),
+  );
 }
 function togglePanel(open) {
   if (!open && !$("binding").hidden) renderBinding(!boundProfile);

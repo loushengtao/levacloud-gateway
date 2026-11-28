@@ -646,3 +646,29 @@ html[data-native] #binding {
 html[data-native] #panel {
   padding-top: 12px;
 }
+
+.quota-unreported {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--muted);
+}
+.quota-track-unknown {
+  margin-top: 4px;
+  height: 4px;
+  border-bottom: 1px dashed var(--line);
+}
+.quota-balance {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+  padding-top: 8px;
+  border-top: var(--border);
+  font-size: 12px;
+  color: var(--muted);
+}
+.quota-balance strong {
+  font-weight: 550;
+  color: var(--ink);
+}

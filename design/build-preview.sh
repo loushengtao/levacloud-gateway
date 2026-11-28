@@ -9,7 +9,7 @@ window_obj=$(mktemp "${TMPDIR:-/tmp}/pigeon-window.XXXXXXXX")
 trap 'unlink "$window_obj"' EXIT
 xcrun clang -fmodules -c pigeon_main_window_darwin.m -o "$window_obj"
 swiftc -O -import-objc-header macos/PigeonMainWindow.h design/MenuPreview.swift -Xlinker "$window_obj" -o "$contents/MacOS/PanelPreview"
-cp design/index.html design/prototype.css design/prototype.js design/preferences.js design/settings.css design/settings.js design/preview-release.json "$assets/design/"
+cp design/index.html design/prototype.css design/prototype.js design/preferences.js design/settings.css design/settings.js design/quota-view.js design/preview-release.json "$assets/design/"
 cp design/icons/*.svg "$assets/design/icons/"
 if [ -f "$assets/design/icons/pigeon-illustration.webp" ]; then unlink "$assets/design/icons/pigeon-illustration.webp"; fi
 cp web/meridian.css "$assets/web/"
