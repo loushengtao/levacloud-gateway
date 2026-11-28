@@ -5,8 +5,15 @@ window.pigeonLive = (() => {
   if (location.hash)
     history.replaceState(null, "", location.pathname + location.search);
   document.documentElement.dataset.live = "yes";
-  if (window.webkit?.messageHandlers?.panel)
-    document.documentElement.dataset.native = "yes";
+  window.pigeonBridge =
+    window.pigeonPlatform === "windows"
+      ? window.chrome?.webview
+      : window.webkit?.messageHandlers?.panel;
+  if (window.pigeonBridge) document.documentElement.dataset.native = "yes";
+  if (window.pigeonPlatform === "windows") {
+    document.documentElement.dataset.platform = "windows";
+    document.getElementById("settings-toggle").title = "Pigeon 设置 (Ctrl+,)";
+  }
   window.pigeonBundleVersion ||= { version: "1.2.6", build: 9 };
   let chain = Promise.resolve(),
     pending = 0,
@@ -39,6 +46,8 @@ window.pigeonLive = (() => {
       try {
         await api("preferences", "POST", prefs);
         committed = JSON.stringify(prefs);
+        if (window.pigeonPlatform === "windows")
+          window.pigeonBridge?.postMessage({ preferencesSaved: true });
         document.getElementById("save-status").textContent = "";
       } catch (e) {
         if (pending === 1)

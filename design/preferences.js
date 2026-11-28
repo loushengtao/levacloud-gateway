@@ -33,7 +33,7 @@ const pigeonPreferences = (() => {
   );
 
   const storageKey = "pigeon-preview-preferences-v1";
-  const native = window.webkit?.messageHandlers?.panel;
+  const native = window.pigeonBridge || window.webkit?.messageHandlers?.panel;
   const media = matchMedia("(prefers-color-scheme: dark)");
   let previewTheme = new URLSearchParams(location.search).get("theme");
   function clean(raw) {

@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -16,13 +17,29 @@ import (
 )
 
 func run() error {
+	args := os.Args[1:]
+	if runtime.GOOS == "windows" && len(args) == 0 {
+		bin, err := os.Executable()
+		if err != nil {
+			return err
+		}
+		return exec.Command(filepath.Join(filepath.Dir(bin), "Pigeon.exe")).Start()
+	}
 	dir, err := os.UserConfigDir()
 	if err != nil {
 		return err
 	}
-	dir = filepath.Join(dir, "Levacloud Gateway")
-	args := os.Args[1:]
-	if len(args) > 0 && !strings.HasPrefix(args[0], "-psn_") {
+	if runtime.GOOS == "windows" {
+		dir, err = os.UserCacheDir()
+		if err != nil {
+			return err
+		}
+		dir = filepath.Join(dir, "Pigeon")
+	} else {
+		dir = filepath.Join(dir, "Levacloud Gateway")
+	}
+	hosted := runtime.GOOS == "windows" && len(args) == 1 && args[0] == "--desktop-host"
+	if len(args) > 0 && !hosted && !(runtime.GOOS == "darwin" && strings.HasPrefix(args[0], "-psn_")) {
 		if args[0] != "claude" && args[0] != "quota" {
 			return errors.New("用法：pigeon [claude [参数…] | quota]")
 		}
@@ -95,7 +112,11 @@ func run() error {
 	}
 	configRoot := os.Getenv("XDG_CONFIG_HOME")
 	if configRoot == "" {
-		configRoot = filepath.Join(home, ".config")
+		if runtime.GOOS == "windows" {
+			configRoot, _ = os.UserConfigDir()
+		} else {
+			configRoot = filepath.Join(home, ".config")
+		}
 	}
 	svc.importPath = filepath.Join(configRoot, "magpie", "providers.json")
 	svc.openDesktop = func() error { return launchDesktop(dir, baseURL, clientToken(s.snapshot().Token, "desktop")) }
@@ -116,6 +137,9 @@ func main() {
 			showError(err.Error())
 		}
 		fmt.Fprintln(os.Stderr, err)
+		if child, ok := err.(*exec.ExitError); ok && child.ExitCode() > 0 {
+			os.Exit(child.ExitCode())
+		}
 		os.Exit(1)
 	}
 }

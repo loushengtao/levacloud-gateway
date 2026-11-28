@@ -4,7 +4,7 @@
   const content = document.getElementById("settings-content");
   const search = document.getElementById("settings-search");
   const gear = document.getElementById("settings-toggle");
-  const native = window.webkit?.messageHandlers?.panel;
+  const native = window.pigeonBridge || window.webkit?.messageHandlers?.panel;
   const params = new URLSearchParams(location.search);
   const separate =
     !!window.pigeonSeparateSettings || params.get("view") === "settings";
@@ -212,7 +212,7 @@
         [
           "更新来源",
           window.pigeonLive
-            ? '<button type="button" id="open-releases" class="utility-button">GitHub 私有发布页 ↗</button>'
+            ? '<button type="button" id="open-releases" class="utility-button">GitHub 发布页 ↗</button>'
             : "内置预览版本清单",
         ],
         [

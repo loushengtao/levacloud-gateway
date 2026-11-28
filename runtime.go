@@ -124,6 +124,23 @@ func newer(tag string) bool {
 	return false
 }
 func latestRelease(ctx context.Context) (string, error) {
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, "https://api.github.com/repos/"+repoName+"/releases/latest", nil)
+	if err != nil {
+		return "", err
+	}
+	req.Header.Set("User-Agent", "Pigeon/"+version)
+	if resp, err := fixedClient().Do(req); err == nil {
+		var release struct {
+			Tag string `json:"tag_name"`
+		}
+		ok := resp.StatusCode == http.StatusOK && json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&release) == nil
+		resp.Body.Close()
+		if ok && releaseVersion.MatchString(release.Tag) {
+			return release.Tag, nil
+		}
+	}
 	var gh string
 	for _, candidate := range []string{"/opt/homebrew/bin/gh", "/usr/local/bin/gh", "gh"} {
 		p, err := exec.LookPath(candidate)
@@ -133,15 +150,13 @@ func latestRelease(ctx context.Context) (string, error) {
 		}
 	}
 	if gh == "" {
-		return "", errors.New("请登录 GitHub 后打开私有下载页查看版本")
+		return "", errors.New("无法读取发布记录，请打开发布页查看版本")
 	}
-	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
-	defer cancel()
 	cmd := exec.CommandContext(ctx, gh, "api", "repos/"+repoName+"/releases/latest", "--jq", ".tag_name")
 	cmd.Env = append(os.Environ(), "GH_PROMPT_DISABLED=1", "GH_HOST=github.com")
 	out, err := cmd.Output()
 	if err != nil {
-		return "", errors.New("无法读取私有发布记录，请检查网络或 GitHub CLI 登录状态")
+		return "", errors.New("无法读取发布记录，请检查网络或 GitHub CLI 登录状态")
 	}
 	tag := strings.TrimSpace(string(out))
 	if !releaseVersion.MatchString(tag) {

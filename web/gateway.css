@@ -62,3 +62,14 @@ html[data-live] .metric h3 {
 [aria-busy="true"] {
   cursor: progress;
 }
+
+html[data-platform="windows"] {
+  font-family:
+    "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", sans-serif;
+}
+html[data-platform="windows"] #panel > header {
+  display: flex;
+}
+html[data-platform="windows"] .desktop {
+  min-height: 100vh;
+}

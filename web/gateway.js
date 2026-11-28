@@ -1,7 +1,7 @@
 "use strict";
 const $ = (id) => document.getElementById(id),
   api = window.pigeonLive.api;
-const bridge = window.webkit?.messageHandlers?.panel;
+const bridge = window.pigeonBridge || window.webkit?.messageHandlers?.panel;
 const separate =
   !!window.pigeonSeparateSettings ||
   new URLSearchParams(location.search).get("view") === "settings";
@@ -337,7 +337,11 @@ $("launch-client").onclick = async () => {
   try {
     if (id === "desktop") {
       await api("desktop", "POST");
-      status("已打开 Claude Desktop");
+      status(
+        window.pigeonPlatform === "windows"
+          ? "已请求启动 Claude Desktop；如客户端已在运行，请完全退出后重开以加载配置。"
+          : "已打开 Claude Desktop",
+      );
     } else {
       await navigator.clipboard.writeText(
         window.pigeonCLICommand || "pigeon claude",

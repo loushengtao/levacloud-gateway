@@ -5,9 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
-	"syscall"
+	"runtime"
 )
 
 // Magpie's isolated desktop uses a user-data-dir ending in -3p. Desktop
@@ -33,7 +32,7 @@ func desktopProfile(dir, base, token string) error {
 	library := filepath.Join(dir, "configLibrary")
 	if err := mergeProfile(filepath.Join(library, profileID+".json"), map[string]any{
 		"inferenceProvider": "gateway", "inferenceGatewayBaseUrl": base, "inferenceGatewayApiKey": token,
-		"inferenceGatewayAuthScheme": "bearer", "disableDeploymentModeChooser": true,
+		"inferenceGatewayAuthScheme": "bearer", "disableDeploymentModeChooser": runtime.GOOS != "windows",
 	}); err != nil {
 		return err
 	}
@@ -57,36 +56,13 @@ func desktopProfile(dir, base, token string) error {
 		}
 	}
 	if !found {
-		doc.Entries = append(doc.Entries, map[string]any{"id": profileID, "name": "Levacloud"})
+		doc.Entries = append(doc.Entries, map[string]any{"id": profileID, "name": "Pigeon"})
 	}
 	if err := mergeProfile(meta, map[string]any{"entries": doc.Entries, "appliedId": profileID}); err != nil {
 		return err
 	}
 	return mergeProfile(filepath.Join(dir, "claude_desktop_config.json"), map[string]any{"deploymentMode": "3p"})
 }
-func launchDesktop(dir, base, token string) error {
-	home, err := os.UserHomeDir()
-	if err != nil {
-		return err
-	}
-	app := ""
-	for _, candidate := range []string{"/Applications/Claude.app", filepath.Join(home, "Applications", "Claude.app")} {
-		if _, err := os.Stat(filepath.Join(candidate, "Contents", "MacOS", "Claude")); err == nil {
-			app = candidate
-			break
-		}
-	}
-	if app == "" {
-		return errors.New("未找到 Claude Desktop，请先安装 Claude.app")
-	}
-	dir = filepath.Join(dir, "Claude-Levacloud-3p")
-	if err := desktopProfile(dir, base, token); err != nil {
-		return err
-	}
-	cmd := exec.Command("/usr/bin/open", "-n", "-a", app, "--args", "--user-data-dir="+dir)
-	return cmd.Run()
-}
-
 func cliSettings(dir, base, token string) (string, error) {
 	env := map[string]string{"ANTHROPIC_BASE_URL": base, "ANTHROPIC_AUTH_TOKEN": token, "ANTHROPIC_API_KEY": ""}
 	for _, key := range []string{"CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY", "CLAUDE_CODE_USE_ANTHROPIC_AWS", "CLAUDE_CODE_USE_ANTHROPIC_GOOGLE_CLOUD", "CLAUDE_CODE_USE_MANTLE"} {
@@ -96,7 +72,7 @@ func cliSettings(dir, base, token string) (string, error) {
 	return path, privateJSON(path, map[string]any{"env": env})
 }
 func launchCLI(s *store, args []string) error {
-	bin, err := exec.LookPath("claude")
+	bin, leading, err := findClaudeCLI()
 	if err != nil {
 		return errors.New("找不到 claude 命令，请先安装 Claude Code CLI")
 	}
@@ -108,5 +84,5 @@ func launchCLI(s *store, args []string) error {
 	if err != nil {
 		return err
 	}
-	return syscall.Exec(bin, append([]string{"claude", "--settings", path}, args...), os.Environ())
+	return runClaudeCLI(bin, append(append(leading, "--settings", path), args...))
 }

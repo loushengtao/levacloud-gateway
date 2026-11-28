@@ -59,10 +59,10 @@ func privateJSON(path string, value any) error {
 func loadStore(dir string, create bool) (*store, error) {
 	s := &store{dir: dir}
 	path := filepath.Join(dir, "credentials.json")
-	data, err := os.ReadFile(path)
+	data, err := readCredentialBytes(path)
 	if errors.Is(err, os.ErrNotExist) && create {
 		s.value.Token = randomToken()
-		err = privateJSON(path, s.value)
+		err = saveCredentials(path, s.value)
 	} else if err == nil {
 		err = json.Unmarshal(data, &s.value)
 		if err == nil && len(s.value.Token) < 32 {
@@ -80,7 +80,7 @@ func (s *store) setKey(key string) error {
 	defer s.mu.Unlock()
 	next := s.value
 	next.Key = key
-	if err := privateJSON(filepath.Join(s.dir, "credentials.json"), next); err != nil {
+	if err := saveCredentials(filepath.Join(s.dir, "credentials.json"), next); err != nil {
 		return err
 	}
 	if s.value.Key != key {
