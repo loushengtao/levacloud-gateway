@@ -22,14 +22,14 @@ func TestWindowContracts(t *testing.T) {
 	if err != nil || len(q.Windows) != 2 {
 		t.Fatalf("quota %v %v", q, err)
 	}
-	if w := q.Windows[0]; w.ID != "5h" || w.Remaining != 15.5 || w.Scope != "Key" || w.Reset == nil {
+	if w := q.Windows[0]; w.ID != "5h" || w.RemainingPercent != 77.5 || w.Scope != "个人" || w.Reset == nil {
 		t.Fatalf("5h: %+v", w)
 	}
-	if w := q.Windows[1]; w.ID != "7d" || w.Remaining != 0 || w.Used != 84 || w.Reset != nil {
+	if w := q.Windows[1]; w.ID != "7d" || w.RemainingPercent != 0 || w.UsedPercent != 100 || w.Reset != nil {
 		t.Fatalf("7d: %+v", w)
 	}
 	q, err = readQuota(strings.NewReader(`{"mode":"unrestricted","subscription":{"weekly_limit_usd":70,"weekly_usage_usd":7,"weekly_window_start":"2026-11-25T00:00:00Z","daily_limit_usd":null}}`), now)
-	if err != nil || len(q.Windows) != 1 || q.Windows[0].Scope != "套餐共享" || q.Windows[0].Remaining != 63 || q.Windows[0].Reset == nil || q.Windows[0].Reset.Day() != 2 {
+	if err != nil || len(q.Windows) != 1 || q.Windows[0].Scope != "套餐共享" || q.Windows[0].RemainingPercent != 90 || q.Windows[0].Reset == nil || q.Windows[0].Reset.Day() != 2 {
 		t.Fatal(q, err)
 	}
 	for _, payload := range []string{`{"mode":"unrestricted","balance":0}`, `{"mode":"quota_limited","rate_limits":[{"window":"5h","limit":10}]}`} {
@@ -126,7 +126,7 @@ func TestGatewayAndKeyLifecycle(t *testing.T) {
 	check("POST", "/console/key", svc.admin, `{"key":"fixture-key"}`, 200)
 	check("POST", "/console/key", svc.admin, `{"key":"wrong-fixture"}`, 422)
 	check("GET", "/console/quota", svc.admin, "", 200)
-	if state := check("GET", "/console/state", svc.admin, "", 200); strings.Contains(state, "fixture-key") || strings.Contains(state, local) {
+	if state := check("GET", "/console/state", svc.admin, "", 200); strings.Contains(state, "fixture-key") || strings.Contains(state, local) || strings.Contains(state, `"suffix"`) {
 		t.Fatal("credentials in console state")
 	}
 	check("POST", "/v1/chat/completions", local, "", 404)

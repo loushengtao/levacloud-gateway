@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -61,11 +62,11 @@ func TestFableAndGeneralKeyWindowsAreDistinct(t *testing.T) {
 	if q.RoutePlan != "Ultra Plan" || len(q.Windows) != 3 {
 		t.Fatalf("unexpected quota: %+v", q)
 	}
-	if q.Windows[0].ID != "5h" || q.Windows[0].Remaining != 10 || q.Windows[1].ID != "7d" || q.Windows[1].Used != 25 {
+	if q.Windows[0].ID != "5h" || q.Windows[0].RemainingPercent != 100 || q.Windows[1].ID != "7d" || math.Abs(q.Windows[1].UsedPercent-100*25.0/300.0) > 1e-8 {
 		t.Fatalf("general windows mixed with model quotas: %+v", q.Windows)
 	}
 	f := q.Windows[2]
-	if f.ID != "7d-fable" || f.Remaining != 0 || f.Unit != "requests" || f.Reset == nil {
+	if f.ID != "7d-fable" || f.RemainingPercent != 0 || f.UsedPercent != 100 || f.Reset == nil {
 		t.Fatal(f)
 	}
 	for _, id := range []string{"7d-fable", "7d_oi"} {

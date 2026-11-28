@@ -48,9 +48,6 @@ if (
   boundProfile = "limited";
 let validationTimer;
 const keyInput = $("candidate-key");
-function suffix() {
-  return demoKeys[boundProfile].slice(-4);
-}
 function message(text, isError = false) {
   $("form-status").textContent = text;
   $("form-status").dataset.error = String(isError);
@@ -77,11 +74,11 @@ function renderBinding(editing) {
   $("refresh").hidden = editing;
   $("cancel-key").hidden = !boundProfile;
   $("binding-title").textContent = boundProfile
-    ? "更换访问密钥"
-    : "绑定访问密钥";
+    ? "更换订阅凭证"
+    : "绑定订阅凭证";
   $("binding-note").textContent = boundProfile
-    ? "当前密钥尾号 " + suffix() + "。新密钥验证成功后生效。"
-    : "绑定一次，Claude Desktop 和 Claude Code CLI 共用这把密钥。";
+    ? "新凭证验证成功后生效。"
+    : "绑定后，Claude Desktop 和 Claude Code CLI 共用此订阅。";
   if (!editing) showQuota();
 }
 function writeDemo(id) {
@@ -108,13 +105,13 @@ function writeDemo(id) {
     }
   }
 }
-$("replace-key").onclick = () => {
+window.addEventListener("pigeon-manage-access", () => {
   renderBinding(true);
   keyInput.focus();
-};
+});
 $("cancel-key").onclick = () => {
   renderBinding(false);
-  $("replace-key").focus();
+  $("refresh").focus();
 };
 $("fill-demo").onclick = () => {
   keyInput.value = demoKeys[boundProfile === "limited" ? "wallet" : "limited"];
@@ -152,7 +149,7 @@ $("key-form").onsubmit = (event) => {
     writeDemo(next);
     renderBinding(false);
     announce(replacing ? "已更换密钥" : "已绑定密钥");
-    $("replace-key").focus();
+    $("refresh").focus();
   }, 320);
 };
 const records = {
@@ -194,7 +191,6 @@ function announce(text) {
 }
 function showQuota() {
   if (!boundProfile) return;
-  $("key-name").textContent = "•••• " + suffix();
   const wallet = boundProfile === "wallet";
   const tiers = { pro: "Pro Plan", max: "Max Plan", ultra: "Ultra Plan" };
   const choice = query.get("plan");
@@ -206,15 +202,15 @@ function showQuota() {
   const windows = wallet
     ? []
     : [
-        { id: "5h", limit: 100, used: 38, remaining: 62 },
-        { id: "7d", limit: 100, used: 16, remaining: 84 },
+        { id: "5h", usedPercent: 38, remainingPercent: 62 },
+        { id: "7d", usedPercent: 16, remainingPercent: 84 },
       ];
   if (!wallet && routePlan === "Ultra Plan")
-    windows.push({ id: "7d-fable", limit: 100, used: 26, remaining: 74 });
+    windows.push({ id: "7d-fable", usedPercent: 26, remainingPercent: 74 });
   pigeonQuotaView.render(
     $("numbers"),
     $("map-plan-name"),
-    { routePlan, windows, balance: wallet ? 268.4 : null },
+    { routePlan, windows, wallet },
     "",
     pigeonPreferences.current(),
   );
@@ -291,7 +287,9 @@ for (const tab of document.querySelectorAll("[data-client]")) {
     $(next + "-tab").focus();
   };
 }
-renderBinding(!boundProfile || scene === "replace");
+renderBinding(
+  !boundProfile || scene === "replace" || query.get("manage") === "access",
+);
 activateClient(query.get("client") === "cli" ? "cli" : "desktop");
 window.addEventListener("pigeon-preferences-changed", () => {
   showQuota();

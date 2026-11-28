@@ -158,6 +158,11 @@ final class Preview: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScript
         guard message.frameInfo.isMainFrame, let info = message.body as? [String: Any] else { return }
         if info["openSettings"] as? Bool == true { showSettings(); return }
         if let settings = settingsWindow?.contentView as? WKWebView, message.webView === settings {
+            if info["manageAccess"] as? Bool == true {
+                settingsWindow?.close(); showPanel()
+                (mainPanel.contentView as? WKWebView)?.evaluateJavaScript("window.dispatchEvent(new Event('pigeon-manage-access'))")
+                return
+            }
             if info["closeSettings"] as? Bool == true { settingsWindow?.close(); return }
             if let prefs = info["preferences"] as? [String: String] {
                 UserDefaults.standard.set(prefs, forKey: settingsPreference)

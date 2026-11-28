@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"net"
 	"net/http"
 	"net/url"
@@ -27,14 +28,14 @@ func run() error {
 		}
 		s, err := loadStore(dir, false)
 		if err != nil {
-			return errors.New("请先打开 Pigeon初始化本机网关")
+			return errors.New("请先打开 Pigeon 初始化本机网关")
 		}
 		if args[0] == "claude" {
 			return launchCLI(s, args[1:])
 		}
 		c := s.snapshot()
 		if c.Key == "" {
-			return errors.New("请先在应用中绑定 Key")
+			return errors.New("请先在应用中绑定订阅凭证")
 		}
 		q, err := fetchQuota(context.Background(), fixedClient(), baseURL, c.Token)
 		if err != nil {
@@ -44,20 +45,17 @@ func run() error {
 		if tier == "" {
 			tier, _ = billingTier(context.Background(), fixedClient(), upstream, c.Key)
 		}
-		if tier == "" && q.Balance != nil {
+		if tier == "" && q.Wallet {
 			tier = "Ultra Plan"
 			fmt.Println(tier + "（默认展示）")
 		} else if tier != "" {
 			fmt.Println(tier)
 		}
-		if q.Balance != nil {
-			fmt.Printf("可用余额 $%.4f USD\n", *q.Balance)
-		}
-		if q.Status != "" {
-			fmt.Println("Key 状态", q.Status)
+		if q.Status != "" && q.Status != "active" {
+			fmt.Println("订阅状态", q.Status)
 		}
 		for _, w := range q.Windows {
-			fmt.Printf("%s · %s　已用 %s / %s　剩余 %s", w.Scope, w.Label, w.amount(w.Used), w.amount(w.Limit), w.amount(w.Remaining))
+			fmt.Printf("%s　已用 %g%%　剩余 %g%%", w.Label, math.Round(w.UsedPercent*10)/10, math.Round(w.RemainingPercent*10)/10)
 			if w.Reset != nil {
 				fmt.Printf("　重置 %s", w.Reset.Local().Format("01-02 15:04 MST"))
 			}

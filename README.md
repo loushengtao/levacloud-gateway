@@ -4,13 +4,13 @@ Pigeon 是 Claude Desktop 和 Claude Code CLI 共用的 macOS 本地网关。唯
 
 ## 开始使用
 
-启动后会打开可拖动和缩放的主窗口。拖动系统标题栏即可摆放，窗口位置与手动调整的大小会保存。关闭或最小化后网关继续运行，点 Dock 或菜单栏的鸽子即可唤回。首次使用时绑定 Levacloud API Key，之后可在「我的 Key 额度」更换密钥。升级会读取旧版保存在 `~/Library/Application Support/Levacloud Gateway/` 的配置。此目录中凭据文件权限为 0600。
+启动后会打开可拖动和缩放的主窗口。拖动系统标题栏即可摆放，窗口位置与手动调整的大小会保存。关闭或最小化后网关继续运行，点 Dock 或菜单栏的鸽子即可唤回。首次使用时绑定 Levacloud API Key，之后可在「设置 → 常规 → 管理绑定」更换凭证。升级会读取旧版保存在 `~/Library/Application Support/Levacloud Gateway/` 的配置。此目录中凭据文件权限为 0600。
 
 - **Claude Desktop** 选择 Desktop 标签，点击连接图左侧的 Desktop 图标。专属 3P 配置独立保存在原有目录。
 - **Claude Code CLI** 在 CLI 标签复制启动命令，在项目目录运行。开发安装提供 `pigeon claude`、`pigeon quota`，原命令 `levacloud` 继续可用。
 - **请求统计** 在客户端第一次通过 Pigeon 发起请求后显示。面板分别显示最近完成的请求，展示上下文输入与缓存命中率。数值来自实际 JSON 或 SSE 回复；供应商缺少用量字段时显示未知。窗口容量使用目录中已知模型的标称值。最近请求的统计仅保留在内存中。
 - **连接图** 随客户端标签显示「Desktop / Claude Code → Pigeon → 当前套餐」。优先使用服务商确认的套餐名称。钱包型 Key 尚无可识别档位时，客户端默认展示 Ultra Plan，悬停可查看来源。
-- **额度** 来自 `/v1/usage`。面板显示 5 小时与 7 天窗口，Ultra 增列 Fable 专属周额度；钱包余额单独列出。没有返回的窗口显示「暂未提供」。显示档位不改变计费与权限。绑定密钥时先验证再保存；本机客户端凭据由 Pigeon 生成。
+- **额度** 来自 `/v1/usage`。面板显示 5 小时与 7 天窗口，Ultra 增列 Fable 专属周额度；订阅接口直接返回的百分比优先使用，旧格式的金额仅在内部用于换算。没有返回的窗口显示「暂未提供」。显示档位不改变计费与权限。绑定密钥时先验证再保存；本机客户端凭据由 Pigeon 生成。
 - **设置** 点齿轮或按 ⌘,。模型由 Claude Desktop 或 CLI 选择。消息与 token 计数接口透传客户端发送的原始请求体，包括 model、system、messages、工具定义和压缩编码。Pigeon 负责目标地址与鉴权，面板的应答模型来自上游响应。通用 Anthropic 调用方可继续使用原有本机令牌。版本检查使用已登录的 GitHub CLI 查询私有 Releases，也可直接打开发布页手动下载。
 
 ## 本地构建

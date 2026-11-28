@@ -92,7 +92,7 @@ func (s *service) relay(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if c.Key == "" {
-		problem(w, 503, "api_error", "请先在 Pigeon 中绑定 Key")
+		problem(w, 503, "api_error", "请先在 Pigeon 中绑定订阅凭证")
 		return
 	}
 	start := time.Now()
@@ -149,13 +149,9 @@ func (s *service) console(w http.ResponseWriter, r *http.Request) {
 		_, err := os.Stat(s.importPath)
 		s.store.mu.RLock()
 		c = s.store.value
-		suffix := ""
-		if len(c.Key) > 4 {
-			suffix = c.Key[len(c.Key)-4:]
-		}
 		prefs, records, generation := maps.Clone(s.store.prefs), maps.Clone(s.store.records), s.store.generation
 		s.store.mu.RUnlock()
-		jsonOut(w, 200, map[string]any{"bound": c.Key != "", "suffix": suffix, "base": "http://" + s.host, "canImport": err == nil, "version": version, "preferences": prefs, "records": records, "generation": generation})
+		jsonOut(w, 200, map[string]any{"bound": c.Key != "", "base": "http://" + s.host, "canImport": err == nil, "version": version, "preferences": prefs, "records": records, "generation": generation})
 	case "POST /console/preferences":
 		var prefs map[string]string
 		if json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&prefs) != nil || prefs == nil {
@@ -203,7 +199,7 @@ func (s *service) console(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(204)
 	case "GET /console/plan":
 		if c.Key == "" {
-			problem(w, 409, "invalid_request_error", "等待绑定 Key")
+			problem(w, 409, "invalid_request_error", "等待绑定订阅凭证")
 			return
 		}
 		name, err := billingTier(r.Context(), s.client, s.target.String(), c.Key)
@@ -214,7 +210,7 @@ func (s *service) console(w http.ResponseWriter, r *http.Request) {
 		jsonOut(w, 200, map[string]string{"name": name})
 	case "GET /console/quota":
 		if c.Key == "" {
-			problem(w, 409, "invalid_request_error", "等待绑定 Key")
+			problem(w, 409, "invalid_request_error", "等待绑定订阅凭证")
 			return
 		}
 		q, err := fetchQuota(r.Context(), s.client, s.target.String(), c.Key)
@@ -225,7 +221,7 @@ func (s *service) console(w http.ResponseWriter, r *http.Request) {
 		jsonOut(w, 200, q)
 	case "POST /console/desktop":
 		if c.Key == "" {
-			problem(w, 409, "invalid_request_error", "请先绑定 Key")
+			problem(w, 409, "invalid_request_error", "请先绑定订阅凭证")
 			return
 		}
 		if err := s.openDesktop(); err != nil {
@@ -244,12 +240,16 @@ func localServer(h http.Handler) *http.Server {
 func (s *service) bind(w http.ResponseWriter, r *http.Request, key string) {
 	key = strings.TrimSpace(key)
 	if len(key) < 8 || len(key) > 4096 || strings.ContainsAny(key, " \r\n\t") {
-		problem(w, 400, "invalid_request_error", "请输入完整的 Levacloud API Key")
+		problem(w, 400, "invalid_request_error", "请输入完整的订阅凭证")
 		return
 	}
 	q, err := fetchQuota(r.Context(), s.client, s.target.String(), key)
 	if err != nil {
 		problem(w, 422, "api_error", err.Error())
+		return
+	}
+	if q.invalid {
+		problem(w, 422, "authentication_error", "订阅凭证已失效，请核对后重试")
 		return
 	}
 	if err = s.store.setKey(key); err != nil {

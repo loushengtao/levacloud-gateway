@@ -31,11 +31,6 @@ html[data-live] .metric {
 html[data-live] .metric h3 {
   letter-spacing: 0.02em;
 }
-html[data-live] .wallet-value {
-  font-size: 28px;
-  font-weight: 580;
-  letter-spacing: -0.9px;
-}
 #quota-status,
 #save-status {
   font-size: 11px;

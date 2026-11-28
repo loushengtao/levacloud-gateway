@@ -113,6 +113,10 @@
     return {
       general: [
         [
+          "服务连接",
+          '<button type="button" id="manage-access" class="utility-button">管理绑定</button>',
+        ],
+        [
           "外观",
           segment(
             "appearance",
@@ -355,6 +359,20 @@
   dialog.addEventListener("click", (e) => {
     const target = e.target.closest("button");
     if (target?.dataset.tab) choose(target.dataset.tab);
+    if (target?.id === "manage-access") {
+      if (native && separate) {
+        native.postMessage({ manageAccess: true });
+      } else if (separate) {
+        const url = new URL(location.href);
+        url.searchParams.delete("view");
+        url.searchParams.delete("tab");
+        url.searchParams.set("manage", "access");
+        location.replace(url);
+      } else {
+        dialog.close();
+        window.dispatchEvent(new Event("pigeon-manage-access"));
+      }
+    }
     if (target?.id === "check-update") checkUpdate();
     if (target?.id === "open-releases") {
       if (native) native.postMessage({ openReleases: true });

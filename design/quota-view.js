@@ -1,12 +1,5 @@
 // Both the native panel and its design preview use the same display rules.
 const pigeonQuotaView = (() => {
-  const usd = new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 4,
-  });
-  const number = new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 4 });
   const stamp = new Intl.DateTimeFormat("zh-CN", {
     month: "numeric",
     day: "numeric",
@@ -23,7 +16,7 @@ const pigeonQuotaView = (() => {
   function tier(q, billingPlan) {
     const confirmed = q.routePlan || billingPlan;
     if (confirmed) return { name: confirmed, assumed: false };
-    if (q.balance != null) return { name: "Ultra Plan", assumed: true };
+    if (q.wallet) return { name: "Ultra Plan", assumed: true };
     return {
       name: q.windows?.some((w) => w.scope === "套餐共享")
         ? "订阅套餐"
@@ -45,7 +38,7 @@ const pigeonQuotaView = (() => {
     if (!w) {
       line.append(element("span", "暂未提供", "quota-unreported"));
       node.append(element("div", null, "quota-track-unknown"));
-      node.title = "服务端尚未返回这把 Key 的" + title + "数据";
+      node.title = "服务端尚未返回此订阅的" + title + "数据";
       return node;
     }
     if (w.reset && (prefs.quotaMode !== "custom" || prefs.resetTime === "on")) {
@@ -54,7 +47,7 @@ const pigeonQuotaView = (() => {
         line.append(element("span", stamp.format(time) + " 重置", "reset"));
     }
     const used = prefs.quotaMode === "custom" && prefs.quotaMetric === "used";
-    const value = (100 * (used ? w.used : w.remaining)) / w.limit;
+    const value = used ? w.usedPercent : w.remainingPercent;
     const caption = (used ? "已用 " : "剩余 ") + Number(value.toFixed(1)) + "%";
     line.append(element("strong", caption));
     const bar = element("progress");
@@ -62,11 +55,6 @@ const pigeonQuotaView = (() => {
     bar.value = Math.min(100, Math.max(0, value));
     bar.setAttribute("aria-label", title + " " + caption);
     node.append(bar);
-    const format = (n) =>
-      !w.unit || w.unit === "USD"
-        ? usd.format(n)
-        : number.format(n) + " " + w.unit;
-    node.title = "已用 " + format(w.used) + " / " + format(w.limit);
     return node;
   }
   function render(container, planLabel, q, billingPlan, prefs) {
@@ -103,21 +91,13 @@ const pigeonQuotaView = (() => {
         if (!["5h", "7d", "7d-fable"].includes(w.id))
           nodes.push(row(w.label, w, prefs));
       }
-    if (q.balance != null) {
-      const balance = element("div", null, "quota-balance");
-      balance.append(
-        element("span", "可用余额"),
-        element("strong", usd.format(q.balance) + " USD"),
-      );
-      nodes.push(balance);
-    }
     if (q.expires) {
       const time = new Date(q.expires);
       if (Number.isFinite(time.getTime()))
         nodes.push(element("p", "到期 " + stamp.format(time), "caption"));
     }
     if (q.status && q.status !== "active")
-      nodes.push(element("p", "Key 状态 · " + q.status, "caption"));
+      nodes.push(element("p", "订阅状态 · " + q.status, "caption"));
     container.replaceChildren(...nodes);
   }
   return { render };

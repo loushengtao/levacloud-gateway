@@ -38,13 +38,13 @@
             </div>
           </header>
           <section hidden id="binding" aria-labelledby="binding-title">
-            <h2 id="binding-title">绑定访问密钥</h2>
+            <h2 id="binding-title">绑定订阅凭证</h2>
             <p id="binding-note">
-              绑定一次，Claude Desktop 和 Claude Code CLI 共用这把密钥。
+              绑定后，Claude Desktop 和 Claude Code CLI 共用此订阅。
             </p>
             <form id="key-form">
               <div class="form-label">
-                <label for="candidate-key">API Key</label
+                <label for="candidate-key">订阅凭证</label
                 ><button type="button" class="quiet-action" id="import" hidden>
                   从 Magpie 导入
                 </button>
@@ -55,7 +55,7 @@
                 autocomplete="off"
                 autocapitalize="none"
                 spellcheck="false"
-                placeholder="粘贴你的 API Key"
+                placeholder="粘贴订阅凭证"
                 aria-describedby="form-status"
               />
               <p id="form-status" role="status"></p>
@@ -130,7 +130,7 @@
             </section>
             <section class="quota" aria-labelledby="quota-heading">
               <div class="section-line">
-                <h2 id="quota-heading">我的 Key 额度</h2>
+                <h2 id="quota-heading">订阅额度</h2>
                 <div class="key-meta">
                   <button
                     id="refresh"
@@ -139,11 +139,6 @@
                     title="刷新额度"
                   >
                     <span data-symbol="refresh"></span>
-                  </button>
-
-                  <span id="key-name"></span
-                  ><button type="button" id="replace-key" class="quiet-action">
-                    更换密钥
                   </button>
                 </div>
               </div>

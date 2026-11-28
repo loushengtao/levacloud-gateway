@@ -7,7 +7,7 @@ window.pigeonLive = (() => {
   document.documentElement.dataset.live = "yes";
   if (window.webkit?.messageHandlers?.panel)
     document.documentElement.dataset.native = "yes";
-  window.pigeonBundleVersion ||= { version: "1.2.4", build: 7 };
+  window.pigeonBundleVersion ||= { version: "1.2.5", build: 8 };
   let chain = Promise.resolve(),
     pending = 0,
     committed = null;

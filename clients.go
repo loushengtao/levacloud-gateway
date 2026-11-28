@@ -102,7 +102,7 @@ func launchCLI(s *store, args []string) error {
 	}
 	c := s.snapshot()
 	if c.Key == "" {
-		return errors.New("请先打开 Pigeon 并绑定 Key")
+		return errors.New("请先打开 Pigeon 并绑定订阅凭证")
 	}
 	path, err := cliSettings(s.dir, baseURL, clientToken(c.Token, "cli"))
 	if err != nil {

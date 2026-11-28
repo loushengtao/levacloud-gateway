@@ -104,6 +104,9 @@
     NSDictionary *info=message.body;
     if ([info[@"openSettings"] isEqual:@YES]) { [self showSettings:nil]; return; }
     if ([info[@"openReleases"] isEqual:@YES]) { [[NSWorkspace sharedWorkspace] openURL:[NSURL URLWithString:@"https://github.com/loushengtao/levacloud-gateway/releases/latest"]]; return; }
+    if (message.webView==self.settings.contentView && [info[@"manageAccess"] isEqual:@YES]) {
+        [self.settings close]; [self showPanel]; [self notifyPanel:@"pigeon-manage-access"]; return;
+    }
     if (message.webView==self.settings.contentView && [info[@"closeSettings"] isEqual:@YES]) { [self.settings close]; return; }
     if ([info[@"appearance"] isKindOfClass:[NSString class]]) {
         NSString *v=info[@"appearance"];

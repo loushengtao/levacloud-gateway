@@ -9,6 +9,8 @@ const format = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 1,
   notation: "compact",
 });
+let wantAccess =
+  new URLSearchParams(location.search).get("manage") === "access";
 const clock = (t) =>
   new Date(t).toLocaleTimeString("zh-CN", {
     hour12: false,
@@ -63,10 +65,10 @@ function binding(open) {
   $("forget-key").hidden = $("cancel-key").hidden = !state?.bound;
   $("import").hidden = !!state?.bound || !state?.canImport;
   $("binding-title").textContent = state?.bound
-    ? "更换访问密钥"
-    : "绑定访问密钥";
+    ? "更换订阅凭证"
+    : "绑定订阅凭证";
   $("binding-note").textContent = state?.bound
-    ? "当前密钥尾号 " + state.suffix + "。新密钥验证成功后生效。"
+    ? "新凭证验证成功后生效。"
     : "Claude Desktop 与 Claude Code CLI 共用这把密钥。";
   $("commit-key").textContent = state?.bound ? "验证并更换" : "验证并绑定";
   $("forget-key").textContent = "移除密钥";
@@ -87,11 +89,12 @@ async function bind(imported) {
   if (busy) return;
   const key = $("candidate-key").value.trim();
   if (!imported && !key) {
-    $("form-status").textContent = "请输入 API Key。";
+    $("form-status").textContent = "请输入订阅凭证。";
     return;
   }
+  $("candidate-key").value = "";
   pending(true);
-  $("form-status").textContent = "正在验证密钥…";
+  $("form-status").textContent = "正在验证凭证…";
   try {
     const q = await api(
       imported ? "import" : "key",
@@ -104,7 +107,7 @@ async function bind(imported) {
     lastCheck = Date.now();
     binding(false);
     renderQuota();
-    status("密钥已保存");
+    status("订阅已绑定");
   } catch (e) {
     $("form-status").textContent = e.message;
   } finally {
@@ -131,7 +134,6 @@ async function updatePlan(q) {
 }
 function renderQuota() {
   if (!state?.bound) return;
-  $("key-name").textContent = "•••• " + state.suffix;
   const n = $("numbers");
   n.replaceChildren();
   if (!lastQuota) {
@@ -264,6 +266,7 @@ async function loadState(force = false) {
       renderQuota();
     }
     renderReport();
+    if (wantAccess && !separate) openAccess();
     if (!force && state.bound && !editing && Date.now() - lastCheck >= 60000)
       refresh();
   } catch (e) {
@@ -281,10 +284,16 @@ $("key-form").onsubmit = (e) => {
   bind(false);
 };
 $("import").onclick = () => bind(true);
-$("replace-key").onclick = () => {
+function openAccess() {
+  if (!state || busy) return;
+  wantAccess = false;
   binding(true);
   $("candidate-key").focus();
-};
+}
+window.addEventListener("pigeon-manage-access", () => {
+  wantAccess = true;
+  openAccess();
+});
 $("cancel-key").onclick = () => binding(false);
 $("forget-key").onclick = async () => {
   if ($("forget-key").textContent !== "确认移除") {
