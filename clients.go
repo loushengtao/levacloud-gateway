@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -24,16 +25,31 @@ func mergeProfile(path string, updates map[string]any) error {
 		return err
 	}
 	for k, v := range updates {
-		values[k] = v
+		if v == nil {
+			delete(values, k)
+		} else {
+			values[k] = v
+		}
 	}
 	return privateJSON(path, values)
 }
-func desktopProfile(dir, base, token string) error {
+func desktopProfile(dir, base, token string, menu []menuModel) error {
+	models := make([]map[string]string, 0, len(menu))
+	for _, m := range menu {
+		models = append(models, map[string]string{"name": m.ID, "labelOverride": m.Label})
+	}
+
 	library := filepath.Join(dir, "configLibrary")
-	if err := mergeProfile(filepath.Join(library, profileID+".json"), map[string]any{
+	profile := map[string]any{
 		"inferenceProvider": "gateway", "inferenceGatewayBaseUrl": base, "inferenceGatewayApiKey": token,
 		"inferenceGatewayAuthScheme": "bearer", "disableDeploymentModeChooser": runtime.GOOS != "windows",
-	}); err != nil {
+		"inferenceModels": nil, "modelDiscoveryEnabled": nil,
+	}
+	if len(models) > 0 {
+		profile["inferenceModels"] = models
+		profile["modelDiscoveryEnabled"] = false
+	}
+	if err := mergeProfile(filepath.Join(library, profileID+".json"), profile); err != nil {
 		return err
 	}
 	// This directory belongs to the dedicated launcher. Retain other entries
@@ -63,13 +79,21 @@ func desktopProfile(dir, base, token string) error {
 	}
 	return mergeProfile(filepath.Join(dir, "claude_desktop_config.json"), map[string]any{"deploymentMode": "3p"})
 }
-func cliSettings(dir, base, token string) (string, error) {
+func cliSettings(dir, base, token string, menu []menuModel) (string, error) {
 	env := map[string]string{"ANTHROPIC_BASE_URL": base, "ANTHROPIC_AUTH_TOKEN": token, "ANTHROPIC_API_KEY": ""}
 	for _, key := range []string{"CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY", "CLAUDE_CODE_USE_ANTHROPIC_AWS", "CLAUDE_CODE_USE_ANTHROPIC_GOOGLE_CLOUD", "CLAUDE_CODE_USE_MANTLE"} {
 		env[key] = ""
 	}
 	path := filepath.Join(dir, "cli-settings.json")
-	return path, privateJSON(path, map[string]any{"env": env})
+	config := map[string]any{"env": env}
+	if len(menu) > 0 {
+		rows := make([]map[string]string, 0, len(menu))
+		for _, m := range menu {
+			rows = append(rows, map[string]string{"model": m.ID, "label": m.Label, "description": m.ID})
+		}
+		config["modelPicker"] = map[string]any{"options": rows, "replaceBuiltInOptions": true}
+	}
+	return path, privateJSON(path, config)
 }
 func launchCLI(s *store, args []string) error {
 	bin, leading, err := findClaudeCLI()
@@ -80,7 +104,15 @@ func launchCLI(s *store, args []string) error {
 	if c.Key == "" {
 		return errors.New("请先打开 Pigeon 并绑定订阅凭证")
 	}
-	path, err := cliSettings(s.dir, baseURL, clientToken(c.Token, "cli"))
+	token := clientToken(c.Token, "cli")
+	if len(args) == 1 && (args[0] == "--version" || args[0] == "-v" || args[0] == "--help" || args[0] == "-h") {
+		return runClaudeCLI(bin, append(leading, args...))
+	}
+	menu, err := loadModelMenu(context.Background(), upstream, c.Key)
+	if err != nil {
+		return err
+	}
+	path, err := cliSettings(s.dir, baseURL, token, menu)
 	if err != nil {
 		return err
 	}

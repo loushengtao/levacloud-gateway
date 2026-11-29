@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"context"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -92,7 +93,7 @@ func TestGatewayAndKeyLifecycle(t *testing.T) {
 		t.Fatal(err)
 	}
 	api := httptest.NewUnstartedServer(nil)
-	svc := service{store: s, host: api.Listener.Addr().String(), target: target, client: fixedClient(), admin: "admin-test", openDesktop: func() error { return nil }}
+	svc := service{store: s, host: api.Listener.Addr().String(), target: target, client: fixedClient(), admin: "admin-test", openDesktop: func(context.Context) error { return nil }}
 	api.Config.Handler = svc.handler()
 	api.Start()
 	defer api.Close()
@@ -168,8 +169,9 @@ func TestGatewayAndKeyLifecycle(t *testing.T) {
 	check("GET", "/v1/models", local, "", 503)
 }
 func TestClientProfiles(t *testing.T) {
+	menu := []menuModel{{ID: "claude-sonnet-5-5", Label: "Sonnet 5.5"}}
 	dir := t.TempDir()
-	if err := desktopProfile(dir, baseURL, "local-credential"); err != nil {
+	if err := desktopProfile(dir, baseURL, "local-credential", menu); err != nil {
 		t.Fatal(err)
 	}
 	meta := filepath.Join(dir, "configLibrary", "_meta.json")
@@ -177,7 +179,7 @@ func TestClientProfiles(t *testing.T) {
 		t.Fatal(err)
 	}
 	for range 2 {
-		if err := desktopProfile(dir, baseURL, "new-local"); err != nil {
+		if err := desktopProfile(dir, baseURL, "new-local", menu); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -193,7 +195,7 @@ func TestClientProfiles(t *testing.T) {
 	if !strings.Contains(string(b), "new-local") {
 		t.Fatal("old local key")
 	}
-	path, err := cliSettings(dir, baseURL, "local-credential")
+	path, err := cliSettings(dir, baseURL, "local-credential", menu)
 	if err != nil {
 		t.Fatal(err)
 	}

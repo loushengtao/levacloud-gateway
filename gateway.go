@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"crypto/subtle"
 	"embed"
 	"encoding/json"
@@ -29,7 +30,7 @@ type service struct {
 	target      *url.URL
 	client      *http.Client
 	host        string
-	openDesktop func() error
+	openDesktop func(context.Context) error
 }
 
 func fixedClient() *http.Client {
@@ -224,7 +225,7 @@ func (s *service) console(w http.ResponseWriter, r *http.Request) {
 			problem(w, 409, "invalid_request_error", "请先绑定订阅凭证")
 			return
 		}
-		if err := s.openDesktop(); err != nil {
+		if err := s.openDesktop(r.Context()); err != nil {
 			problem(w, 500, "api_error", err.Error())
 			return
 		}

@@ -68,7 +68,7 @@ func storeDesktop() (string, error) {
 	}
 	return id, nil
 }
-func launchDesktop(_, base, token string) error {
+func launchDesktop(_, base, token string, menu []menuModel) error {
 	local, err := os.UserCacheDir()
 	if err != nil {
 		return err
@@ -93,7 +93,7 @@ func launchDesktop(_, base, token string) error {
 		launch = exec.Command(filepath.Join(os.Getenv("SystemRoot"), "explorer.exe"), `shell:AppsFolder\`+id)
 	}
 	for _, root := range roots {
-		if err := desktopProfile(filepath.Join(root, "Claude-3p"), base, token); err != nil {
+		if err := desktopProfile(filepath.Join(root, "Claude-3p"), base, token, menu); err != nil {
 			return err
 		}
 		if err := mergeProfile(filepath.Join(root, "Claude", "claude_desktop_config.json"), map[string]any{"deploymentMode": "3p"}); err != nil {

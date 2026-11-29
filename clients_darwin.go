@@ -8,7 +8,7 @@ import (
 	"syscall"
 )
 
-func launchDesktop(dir, base, token string) error {
+func launchDesktop(dir, base, token string, menu []menuModel) error {
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return err
@@ -24,7 +24,7 @@ func launchDesktop(dir, base, token string) error {
 		return errors.New("未找到 Claude Desktop，请先安装 Claude.app")
 	}
 	dir = filepath.Join(dir, "Claude-Levacloud-3p")
-	if err := desktopProfile(dir, base, token); err != nil {
+	if err := desktopProfile(dir, base, token, menu); err != nil {
 		return err
 	}
 	cmd := exec.Command("/usr/bin/open", "-n", "-a", app, "--args", "--user-data-dir="+dir)

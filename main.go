@@ -119,7 +119,17 @@ func run() error {
 		}
 	}
 	svc.importPath = filepath.Join(configRoot, "magpie", "providers.json")
-	svc.openDesktop = func() error { return launchDesktop(dir, baseURL, clientToken(s.snapshot().Token, "desktop")) }
+	svc.openDesktop = func(ctx context.Context) error {
+		c := s.snapshot()
+		menu, err := loadModelMenu(ctx, upstream, c.Key)
+		if err != nil {
+			return err
+		}
+		if s.snapshot().Key != c.Key {
+			return errors.New("订阅绑定已更换，请重新打开 Claude Desktop")
+		}
+		return launchDesktop(dir, baseURL, clientToken(c.Token, "desktop"), menu)
+	}
 	server := localServer(svc.handler())
 	go server.Serve(l)
 	showWindow(baseURL + "/#" + svc.admin)
