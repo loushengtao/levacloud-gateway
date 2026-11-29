@@ -8,7 +8,7 @@
     <ApplicationIcon>Pigeon.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <LangVersion>latest</LangVersion>
-    <Version>1.2.6</Version>
+    <Version>1.2.7</Version>
     <Description>Pigeon local gateway for Claude Desktop and Claude Code CLI</Description>
   </PropertyGroup>
   <ItemGroup>
