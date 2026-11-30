@@ -14,7 +14,7 @@ window.pigeonLive = (() => {
     document.documentElement.dataset.platform = "windows";
     document.getElementById("settings-toggle").title = "Pigeon 设置 (Ctrl+,)";
   }
-  window.pigeonBundleVersion ||= { version: "1.2.7", build: 10 };
+  window.pigeonBundleVersion ||= { version: "1.2.8", build: 11 };
   let chain = Promise.resolve(),
     pending = 0,
     committed = null;

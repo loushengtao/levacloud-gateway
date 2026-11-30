@@ -105,7 +105,7 @@ func run() error {
 		return err
 	}
 	target, _ := url.Parse(upstream)
-	svc := &service{store: s, admin: randomToken(), client: fixedClient(), target: target, host: address}
+	svc := &service{store: s, admin: randomToken(), client: gatewayClient(), target: target, host: address}
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return err

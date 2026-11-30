@@ -5,17 +5,83 @@ import (
 	"context"
 	"encoding/json"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 )
 
 const sampleUsage = `{"mode":"quota_limited","status":"active","rate_limits":[{"window":"7d","limit":80,"used":84,"remaining":0},{"window":"5h","limit":20,"used":4.5,"remaining":15.5,"reset_at":"2026-11-28T00:00:00Z"}]}`
+
+func TestRelayWaitsForResponseHeaders(t *testing.T) {
+	for _, tc := range []struct {
+		name                   string
+		headerDelay, bodyDelay time.Duration
+		cancelAfter            time.Duration
+		wantStatus             int
+		wantDuration           time.Duration
+	}{
+		{"queued then streaming", 299 * time.Second, 6 * time.Minute, 0, 200, 659 * time.Second},
+		{"upstream timeout", 6 * time.Minute, 0, 0, 504, 5 * time.Minute},
+		{"caller disconnect", time.Minute, 0, 30 * time.Second, 499, 30 * time.Second},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			synctest.Test(t, func(t *testing.T) {
+				client := gatewayClient()
+				defer client.CloseIdleConnections()
+				transport := client.Transport.(*http.Transport)
+				var upstream sync.WaitGroup
+				defer upstream.Wait()
+				transport.DialContext = func(context.Context, string, string) (net.Conn, error) {
+					local, remote := net.Pipe()
+					upstream.Go(func() {
+						defer remote.Close()
+						if _, err := http.ReadRequest(bufio.NewReader(remote)); err != nil {
+							t.Error(err)
+							return
+						}
+						time.Sleep(tc.headerDelay)
+						if _, err := io.WriteString(remote, "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nConnection: close\r\n\r\n"); err != nil {
+							return // The gateway timed out or the caller disconnected.
+						}
+						time.Sleep(tc.bodyDelay)
+						io.WriteString(remote, "data: done\n\n")
+					})
+					return local, nil
+				}
+				target, _ := url.Parse("http://127.0.0.1")
+				state := &store{value: credentials{Token: "local", Key: "upstream"}}
+				svc := service{store: state, target: target, client: client}
+				ctx, cancel := context.WithCancel(context.Background())
+				defer cancel()
+				if tc.cancelAfter > 0 {
+					time.AfterFunc(tc.cancelAfter, cancel)
+				}
+				req := httptest.NewRequestWithContext(ctx, "POST", "/v1/messages", nil)
+				req.Header.Set("X-Api-Key", clientToken("local", "cli"))
+				reply := httptest.NewRecorder()
+				svc.relay(reply, req)
+				record := state.records["cli"]
+				if record.Status != tc.wantStatus || record.Duration != tc.wantDuration.Milliseconds() {
+					t.Fatalf("recorded status %d after %d ms", record.Status, record.Duration)
+				}
+				if tc.wantStatus != 499 && reply.Code != tc.wantStatus {
+					t.Fatalf("unexpected HTTP status %d", reply.Code)
+				}
+				if tc.wantStatus == 200 && reply.Body.String() != "data: done\n\n" {
+					t.Fatal("incomplete stream", reply.Body.String())
+				}
+			})
+		})
+	}
+}
 
 func TestWindowContracts(t *testing.T) {
 	now := time.Date(2026, 11, 27, 0, 0, 0, 0, time.UTC)

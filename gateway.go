@@ -36,6 +36,16 @@ type service struct {
 func fixedClient() *http.Client {
 	return &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 }
+
+func gatewayClient() *http.Client {
+	client := fixedClient()
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	// Start the timer after sending the request and leave streaming bodies open.
+	transport.ResponseHeaderTimeout = 5 * time.Minute
+	client.Transport = transport
+	return client
+}
+
 func jsonOut(w http.ResponseWriter, status int, body any) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(status)
@@ -129,10 +139,18 @@ func (s *service) relay(w http.ResponseWriter, r *http.Request) {
 			return nil
 		},
 		ErrorHandler: func(w http.ResponseWriter, r *http.Request, err error) {
-			if id != "" && r.URL.Path == "/v1/messages" {
-				s.store.remember(id, generation, requestRecord{Started: start, Status: 502, Duration: time.Since(start).Milliseconds()})
+			status, message := http.StatusBadGateway, "无法连接 Levacloud"
+			if r.Context().Err() == context.Canceled {
+				status = 499 // The caller disconnected before the upstream replied.
+			} else if os.IsTimeout(err) {
+				status, message = http.StatusGatewayTimeout, "等待 Levacloud 响应超时"
 			}
-			problem(w, 502, "api_error", "无法连接 Levacloud")
+			if id != "" && r.URL.Path == "/v1/messages" {
+				s.store.remember(id, generation, requestRecord{Started: start, Status: status, Duration: time.Since(start).Milliseconds()})
+			}
+			if status != 499 {
+				problem(w, status, "api_error", message)
+			}
 		},
 		Transport: s.client.Transport,
 	}
