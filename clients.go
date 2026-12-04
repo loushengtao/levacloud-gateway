@@ -37,10 +37,14 @@ func desktopProfile(dir, base, token string, menu []menuModel) error {
 	models := make([]map[string]string, 0, len(menu))
 	for _, m := range menu {
 		name := m.ID
+		entry := map[string]string{"name": name, "labelOverride": m.Label}
 		if m.DesktopID != "" {
-			name = m.DesktopID
+			entry["name"] = m.DesktopID
+			// Inherit full Claude Code client-side harness (prompt profile,
+			// reasoning/thinking display, effort picker, and plan mode).
+			entry["behavesAs"] = "claude-opus-5-5"
 		}
-		models = append(models, map[string]string{"name": name, "labelOverride": m.Label})
+		models = append(models, entry)
 	}
 
 	library := filepath.Join(dir, "configLibrary")
@@ -93,7 +97,11 @@ func cliSettings(dir, base, token string, menu []menuModel) (string, error) {
 	if len(menu) > 0 {
 		rows := make([]map[string]string, 0, len(menu))
 		for _, m := range menu {
-			rows = append(rows, map[string]string{"model": m.ID, "label": m.Label, "description": m.ID})
+			row := map[string]string{"model": m.ID, "label": m.Label, "description": m.ID}
+			if m.DesktopID != "" {
+				row["behavesAs"] = "claude-opus-5-5"
+			}
+			rows = append(rows, row)
 		}
 		config["modelPicker"] = map[string]any{"options": rows, "replaceBuiltInOptions": true}
 	}
