@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"crypto/subtle"
 	"embed"
@@ -12,6 +13,7 @@ import (
 	"net/http/httputil"
 	"net/url"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -95,14 +97,38 @@ func (s *service) handler() http.Handler {
 }
 func (s *service) relay(w http.ResponseWriter, r *http.Request) {
 	s.store.mu.RLock()
-	c, generation := s.store.value, s.store.generation
+	c, generation := s.store.value.clone(), s.store.generation
 	s.store.mu.RUnlock()
 	id, ok := identify(r, c.Token)
 	if !ok {
 		problem(w, 401, "authentication_error", "需要本机客户端凭据")
 		return
 	}
-	if c.Key == "" {
+	target := s.target
+	apiKey := c.Key
+	if len(c.CustomModels) > 0 && (r.URL.Path == "/v1/messages" || r.URL.Path == "/v1/messages/count_tokens") {
+		if modelID, err := peekRequestModel(r); err == nil && modelID != "" {
+			if cm, matched := c.findCustomModel(modelID); matched {
+				apiKey = cm.Key
+				if cm.BaseURL != "" {
+					if parsed, err := url.Parse(cm.BaseURL); err == nil && parsed.Host != "" {
+						target = parsed
+					}
+				}
+			}
+		}
+	}
+	if apiKey == "" {
+		if r.URL.Path == "/v1/models" && len(c.CustomModels) > 0 {
+			data := make([]map[string]any, 0, len(c.CustomModels))
+			ids := make([]string, 0, len(c.CustomModels))
+			for _, cm := range c.CustomModels {
+				data = append(data, map[string]any{"id": cm.ID, "display_name": cm.displayLabel(), "type": "model"})
+				ids = append(ids, cm.ID)
+			}
+			jsonOut(w, 200, map[string]any{"data": data, "pigeon_model_ids": ids, "has_more": false})
+			return
+		}
 		problem(w, 503, "api_error", "请先在 Pigeon 中绑定订阅凭证")
 		return
 	}
@@ -111,8 +137,8 @@ func (s *service) relay(w http.ResponseWriter, r *http.Request) {
 	// prompt construction and the on-wire encoding belong to the client.
 	proxy := httputil.ReverseProxy{
 		Rewrite: func(p *httputil.ProxyRequest) {
-			p.SetURL(s.target)
-			p.Out.Host = s.target.Host
+			p.SetURL(target)
+			p.Out.Host = target.Host
 			endToEnd := p.Out.Header
 			p.Out.Header = make(http.Header)
 			for _, name := range []string{"Content-Type", "Content-Encoding", "Accept", "User-Agent", "Anthropic-Version", "Anthropic-Beta", "X-App", "X-Stainless-Lang", "X-Stainless-Package-Version", "X-Stainless-OS", "X-Stainless-Arch", "X-Stainless-Runtime", "X-Stainless-Runtime-Version", "X-Claude-Code-Session-Id"} {
@@ -120,7 +146,7 @@ func (s *service) relay(w http.ResponseWriter, r *http.Request) {
 					p.Out.Header.Add(name, v)
 				}
 			}
-			p.Out.Header.Set("X-Api-Key", c.Key)
+			p.Out.Header.Set("X-Api-Key", apiKey)
 		},
 		FlushInterval: -1,
 		ModifyResponse: func(resp *http.Response) error {
@@ -132,6 +158,21 @@ func (s *service) relay(w http.ResponseWriter, r *http.Request) {
 				resp.StatusCode = 502
 				resp.Body = io.NopCloser(strings.NewReader(`{"type":"error","error":{"type":"api_error","message":"Unexpected provider redirect"}}`))
 				resp.ContentLength = -1
+			}
+			if r.URL.Path == "/v1/models" && resp.StatusCode == http.StatusOK && len(c.CustomModels) > 0 {
+				const maxModelsBody = 4 << 20
+				raw, err := io.ReadAll(io.LimitReader(resp.Body, maxModelsBody+1))
+				_ = resp.Body.Close()
+				if err == nil && len(raw) <= maxModelsBody {
+					merged := injectCustomModelsIntoModelsResponse(raw, c.CustomModels)
+					resp.Body = io.NopCloser(bytes.NewReader(merged))
+					resp.ContentLength = int64(len(merged))
+					resp.Header.Set("Content-Length", strconv.Itoa(len(merged)))
+					resp.Header.Del("Content-Encoding")
+				} else {
+					resp.Body = io.NopCloser(bytes.NewReader(raw))
+					resp.ContentLength = int64(len(raw))
+				}
 			}
 			if id != "" && r.URL.Path == "/v1/messages" {
 				s.store.observe(resp, id, generation, start)
@@ -167,10 +208,36 @@ func (s *service) console(w http.ResponseWriter, r *http.Request) {
 	case "GET /console/state":
 		_, err := os.Stat(s.importPath)
 		s.store.mu.RLock()
-		c = s.store.value
+		c = s.store.value.clone()
 		prefs, records, generation := maps.Clone(s.store.prefs), maps.Clone(s.store.records), s.store.generation
 		s.store.mu.RUnlock()
-		jsonOut(w, 200, map[string]any{"bound": c.Key != "", "base": "http://" + s.host, "canImport": err == nil, "version": version, "preferences": prefs, "records": records, "generation": generation})
+		jsonOut(w, 200, map[string]any{"bound": c.Key != "", "base": "http://" + s.host, "canImport": err == nil, "version": version, "preferences": prefs, "records": records, "generation": generation, "customModels": customModelViews(c.CustomModels)})
+	case "POST /console/custom-models":
+		var in customModel
+		if json.NewDecoder(http.MaxBytesReader(w, r.Body, 16384)).Decode(&in) != nil {
+			problem(w, 400, "invalid_request_error", "自定义模型参数无效")
+			return
+		}
+		models, err := s.store.upsertCustomModel(in)
+		if err != nil {
+			problem(w, 400, "invalid_request_error", err.Error())
+			return
+		}
+		jsonOut(w, 200, map[string]any{"customModels": models})
+	case "DELETE /console/custom-models":
+		var in struct {
+			ID string `json:"id"`
+		}
+		if json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&in) != nil {
+			problem(w, 400, "invalid_request_error", "缺少模型 ID")
+			return
+		}
+		models, err := s.store.deleteCustomModel(in.ID)
+		if err != nil {
+			problem(w, 400, "invalid_request_error", err.Error())
+			return
+		}
+		jsonOut(w, 200, map[string]any{"customModels": models})
 	case "POST /console/preferences":
 		var prefs map[string]string
 		if json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&prefs) != nil || prefs == nil {
@@ -239,7 +306,7 @@ func (s *service) console(w http.ResponseWriter, r *http.Request) {
 		}
 		jsonOut(w, 200, q)
 	case "POST /console/desktop":
-		if c.Key == "" {
+		if c.Key == "" && len(c.CustomModels) == 0 {
 			problem(w, 409, "invalid_request_error", "请先绑定订阅凭证")
 			return
 		}

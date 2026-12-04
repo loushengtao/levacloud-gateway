@@ -50,6 +50,7 @@ function status(text) {
 }
 function modelName(id) {
   return (
+    state?.customModels?.find((m) => m.id === id)?.label ||
     pigeonPreferences.catalog.find(([key]) => key === id)?.[1] ||
     id ||
     "模型未知"

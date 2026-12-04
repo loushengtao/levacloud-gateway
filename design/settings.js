@@ -10,6 +10,7 @@
     !!window.pigeonSeparateSettings || params.get("view") === "settings";
   const tabs = {
     general: "常规",
+    models: "自定义模型",
     quota: "额度",
     updates: "版本更新",
   };
@@ -18,6 +19,229 @@
     : "general";
   let updateState = "";
   let checking = false;
+  let customModels = [];
+  let modelDraft = { id: "", label: "", apiKey: "", baseUrl: "" };
+  let editingModelId = null;
+  let modelBusy = false;
+  let modelStatus = "";
+  let modelStatusError = false;
+  function esc(str) {
+    return String(str ?? "").replace(
+      /[&<>"']/g,
+      (ch) =>
+        ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#39;",
+        })[ch],
+    );
+  }
+  async function loadCustomModels() {
+    if (!window.pigeonLive) return;
+    try {
+      const st = await window.pigeonLive.api("state");
+      customModels = Array.isArray(st?.customModels) ? st.customModels : [];
+      if (dialog.open && tab === "models") render();
+    } catch {
+      /* Ignore transient state fetch errors. */
+    }
+  }
+  function renderModelsSection() {
+    const editing = editingModelId != null;
+    const rowsHtml = customModels.length
+      ? customModels
+          .map((m) => {
+            const sameLabel = !m.label || m.label === m.id;
+            const host = m.baseUrl || "Levacloud 默认 (levacloud.cc/sub2api)";
+            return (
+              '<div class="cm-row">' +
+              '<div class="cm-info">' +
+              '<div class="cm-title"><strong>' +
+              esc(m.label || m.id) +
+              "</strong>" +
+              (sameLabel ? "" : '<span class="cm-id">' + esc(m.id) + "</span>") +
+              "</div>" +
+              '<div class="cm-meta">Key: ' +
+              esc(m.keyHint || "已配置") +
+              " · 地址: " +
+              esc(host) +
+              "</div>" +
+              "</div>" +
+              '<div class="cm-buttons">' +
+              '<button type="button" class="utility-button" data-edit-model="' +
+              esc(m.id) +
+              '" ' +
+              (modelBusy ? "disabled" : "") +
+              ">编辑</button>" +
+              '<button type="button" class="utility-button cm-danger" data-delete-model="' +
+              esc(m.id) +
+              '" ' +
+              (modelBusy ? "disabled" : "") +
+              ">删除</button>" +
+              "</div>" +
+              "</div>"
+            );
+          })
+          .join("")
+      : '<p class="cm-empty">尚未添加自定义模型。Pro / Max / Ultra 套餐模型会自动加载；如需额外添加 Qwen、Gemini 或独立 Key 模型，可在上方填写保存。</p>';
+
+    return (
+      '<section aria-label="自定义模型">' +
+      '<div class="setting-list">' +
+      '<form id="cm-form" class="cm-form">' +
+      '<div class="cm-grid">' +
+      '<div class="cm-field">' +
+      '<label for="cm-id">模型 ID</label>' +
+      '<input id="cm-id" name="id" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="例如 Qwen4-35B-A3B-BF16" value="' +
+      esc(modelDraft.id) +
+      '" ' +
+      (editing || modelBusy ? "disabled" : "") +
+      " />" +
+      "</div>" +
+      '<div class="cm-field">' +
+      '<label for="cm-label">显示名称（选填）</label>' +
+      '<input id="cm-label" name="label" type="text" autocomplete="off" placeholder="留空则显示模型 ID" value="' +
+      esc(modelDraft.label) +
+      '" ' +
+      (modelBusy ? "disabled" : "") +
+      " />" +
+      "</div>" +
+      '<div class="cm-field">' +
+      '<label for="cm-key">API Key</label>' +
+      '<input id="cm-key" name="apiKey" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="' +
+      (editing ? "留空则保持原 Key 不变" : "粘贴该模型对应的 API Key") +
+      '" value="' +
+      esc(modelDraft.apiKey) +
+      '" ' +
+      (modelBusy ? "disabled" : "") +
+      " />" +
+      "</div>" +
+      '<div class="cm-field">' +
+      '<label for="cm-base">接口地址（选填）</label>' +
+      '<input id="cm-base" name="baseUrl" type="url" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="默认 https://levacloud.cc/sub2api" value="' +
+      esc(modelDraft.baseUrl) +
+      '" ' +
+      (modelBusy ? "disabled" : "") +
+      " />" +
+      "</div>" +
+      "</div>" +
+      '<div class="cm-actions">' +
+      '<p id="cm-status" class="cm-status" role="status" data-error="' +
+      (modelStatusError ? "yes" : "no") +
+      '">' +
+      esc(modelStatus) +
+      "</p>" +
+      '<div class="cm-buttons">' +
+      (editing
+        ? '<button type="button" id="cm-cancel" class="utility-button" ' +
+          (modelBusy ? "disabled" : "") +
+          ">取消编辑</button>"
+        : "") +
+      '<button type="submit" id="cm-save" class="cm-primary" ' +
+      (modelBusy ? "disabled" : "") +
+      ">" +
+      (modelBusy ? "保存中…" : editing ? "保存修改" : "添加模型") +
+      "</button>" +
+      "</div>" +
+      "</div>" +
+      "</form>" +
+      "</div>" +
+      "<h3>已添加的自定义模型（" +
+      customModels.length +
+      "）</h3>" +
+      '<div class="setting-list">' +
+      rowsHtml +
+      "</div>" +
+      '<p class="cm-hint">保存后重新打开 Claude Desktop 或重新运行 pigeon claude，即可在模型菜单中选择；请求这些模型时会自动使用对应的 Key 与接口地址转发。</p>' +
+      "</section>"
+    );
+  }
+  async function saveCustomModel() {
+    if (modelBusy) return;
+    const payload = {
+      id: (editingModelId ?? modelDraft.id).trim(),
+      label: modelDraft.label.trim(),
+      apiKey: modelDraft.apiKey.trim(),
+      baseUrl: modelDraft.baseUrl.trim(),
+    };
+    if (!payload.id) {
+      modelStatus = "请输入模型 ID。";
+      modelStatusError = true;
+      render();
+      return;
+    }
+    if (!editingModelId && !payload.apiKey) {
+      modelStatus = "请输入该模型对应的 API Key。";
+      modelStatusError = true;
+      render();
+      return;
+    }
+    modelBusy = true;
+    modelStatus = "";
+    modelStatusError = false;
+    render();
+    try {
+      if (window.pigeonLive) {
+        const res = await window.pigeonLive.api(
+          "custom-models",
+          "POST",
+          payload,
+        );
+        customModels = Array.isArray(res?.customModels) ? res.customModels : [];
+      } else {
+        const next = {
+          id: payload.id,
+          label: payload.label || payload.id,
+          baseUrl: payload.baseUrl,
+          keyHint: payload.apiKey ? "预览已配置" : "已配置",
+        };
+        const idx = customModels.findIndex((m) => m.id === next.id);
+        if (idx >= 0) customModels[idx] = next;
+        else customModels.push(next);
+      }
+      editingModelId = null;
+      modelDraft = { id: "", label: "", apiKey: "", baseUrl: "" };
+      modelStatus = "已保存。重新打开客户端即可在模型列表中选择。";
+      modelStatusError = false;
+    } catch (err) {
+      modelStatus = err.message || "保存失败";
+      modelStatusError = true;
+    } finally {
+      modelBusy = false;
+      render();
+    }
+  }
+  async function deleteCustomModel(id) {
+    if (modelBusy || !id) return;
+    modelBusy = true;
+    modelStatus = "";
+    modelStatusError = false;
+    render();
+    try {
+      if (window.pigeonLive) {
+        const res = await window.pigeonLive.api("custom-models", "DELETE", {
+          id,
+        });
+        customModels = Array.isArray(res?.customModels) ? res.customModels : [];
+      } else {
+        customModels = customModels.filter((m) => m.id !== id);
+      }
+      if (editingModelId === id) {
+        editingModelId = null;
+        modelDraft = { id: "", label: "", apiKey: "", baseUrl: "" };
+      }
+      modelStatus = "已移除自定义模型 " + id + "。";
+      modelStatusError = false;
+    } catch (err) {
+      modelStatus = err.message || "删除失败";
+      modelStatusError = true;
+    } finally {
+      modelBusy = false;
+      render();
+    }
+  }
   const { accents, defaults } = pigeonPreferences;
   const installed = window.pigeonBundleVersion || { version: "1.1", build: 2 };
   function segment(key, label, options, p) {
@@ -249,6 +473,22 @@
       .join("");
     const groups = [];
     for (const id of categories) {
+      if (id === "models") {
+        if (
+          !query ||
+          "自定义模型custommodelkeyapikey接口地址".includes(query) ||
+          customModels.some((m) =>
+            (m.id + " " + m.label + " " + (m.baseUrl || ""))
+              .toLowerCase()
+              .includes(query),
+          )
+        ) {
+          groups.push(
+            (query ? "<h3>" + tabs[id] + "</h3>" : "") + renderModelsSection(),
+          );
+        }
+        continue;
+      }
       const shown = all[id].filter(
         ([label]) => !query || (tabs[id] + label).toLowerCase().includes(query),
       );
@@ -321,6 +561,7 @@
   function choose(id) {
     tab = id;
     search.value = "";
+    if (id === "models") loadCustomModels();
     render();
     document.getElementById("tab-" + id)?.focus();
   }
@@ -329,6 +570,7 @@
       native.postMessage({ openSettings: true });
       return;
     }
+    loadCustomModels();
     if (!dialog.open) {
       render();
       dialog.showModal();
@@ -374,6 +616,32 @@
       }
     }
     if (target?.id === "check-update") checkUpdate();
+    if (target?.id === "cm-cancel") {
+      editingModelId = null;
+      modelDraft = { id: "", label: "", apiKey: "", baseUrl: "" };
+      modelStatus = "";
+      modelStatusError = false;
+      render();
+    }
+    if (target?.dataset.editModel) {
+      const found = customModels.find((m) => m.id === target.dataset.editModel);
+      if (found) {
+        editingModelId = found.id;
+        modelDraft = {
+          id: found.id,
+          label: found.label === found.id ? "" : found.label || "",
+          apiKey: "",
+          baseUrl: found.baseUrl || "",
+        };
+        modelStatus = "";
+        modelStatusError = false;
+        render();
+        document.getElementById("cm-label")?.focus();
+      }
+    }
+    if (target?.dataset.deleteModel) {
+      deleteCustomModel(target.dataset.deleteModel);
+    }
     if (target?.id === "open-releases") {
       if (native) native.postMessage({ openReleases: true });
       else
@@ -387,6 +655,17 @@
   dialog.addEventListener("change", (e) => {
     if (e.target.dataset.pref)
       pigeonPreferences.set(e.target.dataset.pref, e.target.value);
+  });
+  dialog.addEventListener("input", (e) => {
+    if (e.target.closest("#cm-form") && e.target.name in modelDraft) {
+      modelDraft[e.target.name] = e.target.value;
+    }
+  });
+  dialog.addEventListener("submit", (e) => {
+    if (e.target.id === "cm-form") {
+      e.preventDefault();
+      saveCustomModel();
+    }
   });
   tabbar.addEventListener("keydown", (e) => {
     if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) return;
@@ -416,6 +695,9 @@
   });
   window.addEventListener("pigeon-preferences-changed", () => {
     if (dialog.open) render();
+  });
+  window.addEventListener("pigeon-show", () => {
+    if (separate) loadCustomModels();
   });
   if (separate) {
     document.documentElement.dataset.settingsPage = "yes";

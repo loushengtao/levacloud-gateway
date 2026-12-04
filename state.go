@@ -12,8 +12,9 @@ import (
 )
 
 type credentials struct {
-	Token string `json:"clientToken"`
-	Key   string `json:"providerKey,omitempty"`
+	Token        string        `json:"clientToken"`
+	Key          string        `json:"providerKey,omitempty"`
+	CustomModels []customModel `json:"customModels,omitempty"`
 }
 type store struct {
 	mu         sync.RWMutex
@@ -74,13 +75,14 @@ func loadStore(dir string, create bool) (*store, error) {
 	}
 	return s, err
 }
-func (s *store) snapshot() credentials { s.mu.RLock(); defer s.mu.RUnlock(); return s.value }
+func (s *store) credPath() string      { return filepath.Join(s.dir, "credentials.json") }
+func (s *store) snapshot() credentials { s.mu.RLock(); defer s.mu.RUnlock(); return s.value.clone() }
 func (s *store) setKey(key string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	next := s.value
+	next := s.value.clone()
 	next.Key = key
-	if err := saveCredentials(filepath.Join(s.dir, "credentials.json"), next); err != nil {
+	if err := saveCredentials(s.credPath(), next); err != nil {
 		return err
 	}
 	if s.value.Key != key {

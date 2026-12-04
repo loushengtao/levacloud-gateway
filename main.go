@@ -121,10 +121,15 @@ func run() error {
 	svc.importPath = filepath.Join(configRoot, "magpie", "providers.json")
 	svc.openDesktop = func(ctx context.Context) error {
 		c := s.snapshot()
-		menu, err := loadModelMenu(ctx, upstream, c.Key)
-		if err != nil {
-			return err
+		var menu []menuModel
+		if c.Key != "" {
+			var err error
+			menu, err = loadModelMenu(ctx, upstream, c.Key)
+			if err != nil {
+				return err
+			}
 		}
+		menu = mergeModelMenu(menu, c.CustomModels)
 		if s.snapshot().Key != c.Key {
 			return errors.New("订阅绑定已更换，请重新打开 Claude Desktop")
 		}

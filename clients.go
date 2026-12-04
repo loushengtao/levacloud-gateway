@@ -101,17 +101,21 @@ func launchCLI(s *store, args []string) error {
 		return errors.New("找不到 claude 命令，请先安装 Claude Code CLI")
 	}
 	c := s.snapshot()
-	if c.Key == "" {
+	if c.Key == "" && len(c.CustomModels) == 0 {
 		return errors.New("请先打开 Pigeon 并绑定订阅凭证")
 	}
 	token := clientToken(c.Token, "cli")
 	if len(args) == 1 && (args[0] == "--version" || args[0] == "-v" || args[0] == "--help" || args[0] == "-h") {
 		return runClaudeCLI(bin, append(leading, args...))
 	}
-	menu, err := loadModelMenu(context.Background(), upstream, c.Key)
-	if err != nil {
-		return err
+	var menu []menuModel
+	if c.Key != "" {
+		menu, err = loadModelMenu(context.Background(), upstream, c.Key)
+		if err != nil {
+			return err
+		}
 	}
+	menu = mergeModelMenu(menu, c.CustomModels)
 	path, err := cliSettings(s.dir, baseURL, token, menu)
 	if err != nil {
 		return err

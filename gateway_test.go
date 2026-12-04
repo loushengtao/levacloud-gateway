@@ -216,7 +216,7 @@ func TestGatewayAndKeyLifecycle(t *testing.T) {
 		t.Fatal("rate limit lost")
 	}
 	again, err := loadStore(s.dir, false)
-	if err != nil || again.snapshot() != s.snapshot() || again.snapshot().Key != "fixture-key" {
+	if err != nil || again.snapshot().Token != s.snapshot().Token || again.snapshot().Key != s.snapshot().Key || again.snapshot().Key != "fixture-key" {
 		t.Fatal("rotation or restart lost valid key")
 	}
 	check("POST", "/console/key", svc.admin, `{"key":"replacement-key"}`, 200)
