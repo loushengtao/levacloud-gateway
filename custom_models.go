@@ -3,6 +3,8 @@ package main
 import (
 	"bytes"
 	"compress/gzip"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"io"
@@ -101,13 +103,21 @@ func normalizeCustomModel(in customModel, existing *customModel) (customModel, e
 	}, nil
 }
 
+// desktopModelAlias returns a deterministic Claude-compatible route ID for
+// custom models so Claude Desktop's gateway model validator accepts the entry
+// while displaying the user's labelOverride in the model picker.
+func desktopModelAlias(modelID string) string {
+	sum := sha256.Sum256([]byte(modelID))
+	return "claude-custom-" + hex.EncodeToString(sum[:6])
+}
+
 func (c credentials) findCustomModel(modelID string) (customModel, bool) {
 	modelID = strings.TrimSpace(modelID)
 	if modelID == "" {
 		return customModel{}, false
 	}
 	for _, m := range c.CustomModels {
-		if m.ID == modelID {
+		if m.ID == modelID || desktopModelAlias(m.ID) == modelID {
 			return m, true
 		}
 	}
@@ -206,14 +216,90 @@ func mergeModelMenu(planMenu []menuModel, custom []customModel) []menuModel {
 			continue
 		}
 		label := cm.displayLabel()
+		alias := desktopModelAlias(cm.ID)
 		if idx, exists := index[cm.ID]; exists {
 			result[idx].Label = label
 			continue
 		}
 		index[cm.ID] = len(result)
-		result = append(result, menuModel{ID: cm.ID, Label: label})
+		result = append(result, menuModel{ID: cm.ID, Label: label, DesktopID: alias})
 	}
 	return result
+}
+
+// rewriteRequestModel rewrites the top-level JSON "model" field in r.Body
+// (preserving gzip Content-Encoding if present) when Claude Desktop sends a
+// synthetic desktopModelAlias for a custom model.
+func rewriteRequestModel(r *http.Request, targetModel string) error {
+	if r.Body == nil || targetModel == "" {
+		return nil
+	}
+	raw, err := io.ReadAll(r.Body)
+	_ = r.Body.Close()
+	if err != nil {
+		return err
+	}
+	isGzip := strings.EqualFold(strings.TrimSpace(r.Header.Get("Content-Encoding")), "gzip")
+	payload := raw
+	if isGzip {
+		gz, err := gzip.NewReader(bytes.NewReader(raw))
+		if err != nil {
+			r.Body = io.NopCloser(bytes.NewReader(raw))
+			r.ContentLength = int64(len(raw))
+			return err
+		}
+		decoded, err := io.ReadAll(gz)
+		_ = gz.Close()
+		if err != nil {
+			r.Body = io.NopCloser(bytes.NewReader(raw))
+			r.ContentLength = int64(len(raw))
+			return err
+		}
+		payload = decoded
+	}
+	var doc map[string]json.RawMessage
+	if err := json.Unmarshal(payload, &doc); err != nil || doc == nil {
+		r.Body = io.NopCloser(bytes.NewReader(raw))
+		r.ContentLength = int64(len(raw))
+		return err
+	}
+	modelBytes, err := json.Marshal(targetModel)
+	if err != nil {
+		r.Body = io.NopCloser(bytes.NewReader(raw))
+		r.ContentLength = int64(len(raw))
+		return err
+	}
+	doc["model"] = modelBytes
+	rewritten, err := json.Marshal(doc)
+	if err != nil {
+		r.Body = io.NopCloser(bytes.NewReader(raw))
+		r.ContentLength = int64(len(raw))
+		return err
+	}
+	out := rewritten
+	if isGzip {
+		var buf bytes.Buffer
+		gzw := gzip.NewWriter(&buf)
+		if _, err := gzw.Write(rewritten); err != nil {
+			_ = gzw.Close()
+			r.Body = io.NopCloser(bytes.NewReader(raw))
+			r.ContentLength = int64(len(raw))
+			return err
+		}
+		if err := gzw.Close(); err != nil {
+			r.Body = io.NopCloser(bytes.NewReader(raw))
+			r.ContentLength = int64(len(raw))
+			return err
+		}
+		out = buf.Bytes()
+	}
+	r.Body = io.NopCloser(bytes.NewReader(out))
+	r.ContentLength = int64(len(out))
+	r.Header.Del("Content-Length")
+	r.GetBody = func() (io.ReadCloser, error) {
+		return io.NopCloser(bytes.NewReader(out)), nil
+	}
+	return nil
 }
 
 // peekRequestModel reads the request body, extracts the JSON "model" field without

@@ -36,7 +36,11 @@ func mergeProfile(path string, updates map[string]any) error {
 func desktopProfile(dir, base, token string, menu []menuModel) error {
 	models := make([]map[string]string, 0, len(menu))
 	for _, m := range menu {
-		models = append(models, map[string]string{"name": m.ID, "labelOverride": m.Label})
+		name := m.ID
+		if m.DesktopID != "" {
+			name = m.DesktopID
+		}
+		models = append(models, map[string]string{"name": name, "labelOverride": m.Label})
 	}
 
 	library := filepath.Join(dir, "configLibrary")

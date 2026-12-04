@@ -115,6 +115,9 @@ func (s *service) relay(w http.ResponseWriter, r *http.Request) {
 						target = parsed
 					}
 				}
+				if modelID != cm.ID {
+					_ = rewriteRequestModel(r, cm.ID)
+				}
 			}
 		}
 	}

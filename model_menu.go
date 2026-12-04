@@ -21,8 +21,9 @@ var legacyMenu = []string{"claude-sonnet-5-5", "claude-opus-5-5", "claude-fable-
 var errDiscoveryUnavailable = errors.New("模型目录暂不可用")
 
 type menuModel struct {
-	ID    string `json:"id"`
-	Label string `json:"display_name"`
+	ID        string `json:"id"`
+	Label     string `json:"display_name"`
+	DesktopID string `json:"-"`
 }
 
 type modelPage struct {

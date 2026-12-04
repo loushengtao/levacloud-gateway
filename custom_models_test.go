@@ -241,6 +241,20 @@ func TestCustomModelsConsoleAndRouting(t *testing.T) {
 		t.Fatalf("unexpected custom gzip hit: %+v", customHits)
 	}
 
+	// 8b. Verify Claude Desktop alias is rewritten back to the real custom model ID
+	aliasPayload := []byte(`{"model":"` + desktopModelAlias("Qwen4-35B-A3B-BF16") + `","max_tokens":32,"messages":[{"role":"user","content":"via desktop"}]}`)
+	req, _ = http.NewRequest("POST", gw.URL+"/v1/messages", bytes.NewReader(aliasPayload))
+	req.Header.Set("Authorization", "Bearer "+clientTok)
+	req.Header.Set("Content-Type", "application/json")
+	res, err = http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	if len(customHits) != 2 || customHits[1].Key != "sk-qwen-local-7777" || !strings.Contains(string(customHits[1].Body), `"model":"Qwen4-35B-A3B-BF16"`) {
+		t.Fatalf("expected desktop alias to rewrite to real model ID, got: %+v body=%s", customHits, string(customHits[1].Body))
+	}
+
 	// 9. Verify delete custom model
 	res = consoleReq("DELETE", "/console/custom-models", map[string]string{"id": "Qwen4-35B-A3B-BF16"})
 	res.Body.Close()
