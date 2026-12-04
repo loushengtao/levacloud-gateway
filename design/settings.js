@@ -90,7 +90,7 @@
     return (
       '<section aria-label="自定义模型">' +
       '<div class="setting-list">' +
-      '<form id="cm-form" class="cm-form">' +
+      '<div id="cm-form" class="cm-form">' +
       '<div class="cm-grid">' +
       '<div class="cm-field">' +
       '<label for="cm-id">模型 ID</label>' +
@@ -120,7 +120,7 @@
       "</div>" +
       '<div class="cm-field">' +
       '<label for="cm-base">接口地址（选填）</label>' +
-      '<input id="cm-base" name="baseUrl" type="url" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="默认 https://levacloud.cc/sub2api" value="' +
+      '<input id="cm-base" name="baseUrl" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="默认 https://levacloud.cc/sub2api" value="' +
       esc(modelDraft.baseUrl) +
       '" ' +
       (modelBusy ? "disabled" : "") +
@@ -139,14 +139,14 @@
           (modelBusy ? "disabled" : "") +
           ">取消编辑</button>"
         : "") +
-      '<button type="submit" id="cm-save" class="cm-primary" ' +
+      '<button type="button" id="cm-save" class="cm-primary" ' +
       (modelBusy ? "disabled" : "") +
       ">" +
       (modelBusy ? "保存中…" : editing ? "保存修改" : "添加模型") +
       "</button>" +
       "</div>" +
       "</div>" +
-      "</form>" +
+      "</div>" +
       "</div>" +
       "<h3>已添加的自定义模型（" +
       customModels.length +
@@ -160,11 +160,24 @@
   }
   async function saveCustomModel() {
     if (modelBusy) return;
+    const idVal = document.getElementById("cm-id")?.value ?? modelDraft.id;
+    const labelVal =
+      document.getElementById("cm-label")?.value ?? modelDraft.label;
+    const keyVal =
+      document.getElementById("cm-key")?.value ?? modelDraft.apiKey;
+    const baseVal =
+      document.getElementById("cm-base")?.value ?? modelDraft.baseUrl;
+    modelDraft = {
+      id: idVal,
+      label: labelVal,
+      apiKey: keyVal,
+      baseUrl: baseVal,
+    };
     const payload = {
-      id: (editingModelId ?? modelDraft.id).trim(),
-      label: modelDraft.label.trim(),
-      apiKey: modelDraft.apiKey.trim(),
-      baseUrl: modelDraft.baseUrl.trim(),
+      id: (editingModelId ?? idVal).trim(),
+      label: labelVal.trim(),
+      apiKey: keyVal.trim(),
+      baseUrl: baseVal.trim(),
     };
     if (!payload.id) {
       modelStatus = "请输入模型 ID。";
@@ -616,6 +629,7 @@
       }
     }
     if (target?.id === "check-update") checkUpdate();
+    if (target?.id === "cm-save") saveCustomModel();
     if (target?.id === "cm-cancel") {
       editingModelId = null;
       modelDraft = { id: "", label: "", apiKey: "", baseUrl: "" };
@@ -661,8 +675,8 @@
       modelDraft[e.target.name] = e.target.value;
     }
   });
-  dialog.addEventListener("submit", (e) => {
-    if (e.target.id === "cm-form") {
+  dialog.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && e.target.closest("#cm-form") && e.target.tagName === "INPUT") {
       e.preventDefault();
       saveCustomModel();
     }

@@ -60,7 +60,7 @@ namespace Pigeon.Windows
             core.NavigationCompleted += (s,e) => { ready = e.IsSuccess; shownToPage = false; UpdateVisibility(); };
             var data = new {
                 pigeonSession = host.Gateway.session, pigeonSeparateSettings = isSettings,
-                pigeonPlatform = "windows", pigeonBundleVersion = new { version = host.Gateway.version, build = 12 },
+                pigeonPlatform = "windows", pigeonBundleVersion = new { version = host.Gateway.version, build = 13 },
                 pigeonCLICommand = "& '" + host.EnginePath.Replace("'", "''") + "' claude"
             };
             string boot = "if (self === top && location.origin === 'http://127.0.0.1:3426' && location.pathname === '/') { Object.assign(window," + json.Serialize(data) + "); }";
