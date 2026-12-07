@@ -266,6 +266,13 @@ func (s *service) console(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		jsonOut(w, 200, map[string]any{"tag": tag, "newer": newer(tag)})
+	case "POST /console/update/apply":
+		tag, err := applySelfUpdate(r.Context())
+		if err != nil {
+			problem(w, 502, "api_error", err.Error())
+			return
+		}
+		jsonOut(w, 200, map[string]any{"tag": tag, "status": "restarting"})
 	case "POST /console/key":
 		var in struct {
 			Key string `json:"key"`

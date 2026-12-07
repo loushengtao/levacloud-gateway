@@ -19,6 +19,8 @@
     : "general";
   let updateState = "";
   let checking = false;
+  let updating = false;
+  let availableUpdateTag = "";
   let customModels = [];
   let modelDraft = { id: "", label: "", apiKey: "", baseUrl: "" };
   let editingModelId = null;
@@ -454,11 +456,22 @@
         ],
         [
           "版本检查",
-          '<button type="button" id="check-update" class="utility-button" ' +
-            (checking ? "disabled" : "") +
+          '<div class="cm-buttons">' +
+            (window.pigeonLive && availableUpdateTag
+              ? '<button type="button" id="apply-update" class="cm-primary" ' +
+                (updating || checking ? "disabled" : "") +
+                ">" +
+                (updating
+                  ? "正在下载更新…"
+                  : "下载并重启更新 " + esc(availableUpdateTag)) +
+                "</button>"
+              : "") +
+            '<button type="button" id="check-update" class="utility-button" ' +
+            (checking || updating ? "disabled" : "") +
             ">" +
             (checking ? "正在检查…" : "检查更新") +
-            "</button>",
+            "</button>" +
+            "</div>",
         ],
       ],
     };
@@ -536,16 +549,20 @@
       document.getElementById(focusId)?.focus({ preventScroll: true });
   }
   async function checkUpdate() {
-    if (checking) return;
+    if (checking || updating) return;
     checking = true;
     updateState = "";
+    availableUpdateTag = "";
     render();
     try {
       if (window.pigeonLive) {
         const result = await window.pigeonLive.api("update");
-        updateState = result.newer
-          ? "可下载新版 " + result.tag + "。"
-          : "已是最新版本（" + installed.version + "）。";
+        if (result.newer) {
+          availableUpdateTag = result.tag || "";
+          updateState = "发现新版 " + result.tag + "，点击「下载并重启更新」即可自动完成升级。";
+        } else {
+          updateState = "已是最新版本（" + installed.version + "）。";
+        }
       } else {
         let release = window.pigeonPreviewRelease;
         if (!release) {
@@ -569,7 +586,26 @@
     }
     checking = false;
     render();
-    document.getElementById("check-update")?.focus();
+    document.getElementById(availableUpdateTag ? "apply-update" : "check-update")?.focus();
+  }
+  async function applyUpdate() {
+    if (updating || checking || !window.pigeonLive) return;
+    updating = true;
+    updateState = "正在下载并校验安装包，请稍候…";
+    render();
+    try {
+      const result = await window.pigeonLive.api("update/apply", "POST");
+      updateState =
+        "已准备好 " +
+        (result?.tag || availableUpdateTag || "新版") +
+        "，Pigeon 正在自动重启…";
+      render();
+    } catch (err) {
+      updating = false;
+      updateState = err.message || "自动更新失败，可点击「GitHub 发布页 ↗」手动下载。";
+      render();
+      document.getElementById("apply-update")?.focus();
+    }
   }
   function choose(id) {
     tab = id;
@@ -629,6 +665,7 @@
       }
     }
     if (target?.id === "check-update") checkUpdate();
+    if (target?.id === "apply-update") applyUpdate();
     if (target?.id === "cm-save") saveCustomModel();
     if (target?.id === "cm-cancel") {
       editingModelId = null;
