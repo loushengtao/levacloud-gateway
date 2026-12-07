@@ -20,7 +20,7 @@ import (
 	"time"
 )
 
-const version = "1.2.10"
+const version = "1.2.11"
 const repoName = "loushengtao/levacloud-gateway"
 const releasesPage = "https://github.com/" + repoName + "/releases/latest"
 

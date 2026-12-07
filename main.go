@@ -129,7 +129,8 @@ func run() error {
 				return err
 			}
 		}
-		menu = mergeModelMenu(menu, c.CustomModels)
+		menu = applyDesktopAliases(mergeModelMenu(menu, c.CustomModels))
+		s.saveDesktopAliases(menu)
 		if s.snapshot().Key != c.Key {
 			return errors.New("订阅绑定已更换，请重新打开 Claude Desktop")
 		}

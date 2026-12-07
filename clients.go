@@ -127,7 +127,7 @@ func launchCLI(s *store, args []string) error {
 			return err
 		}
 	}
-	menu = mergeModelMenu(menu, c.CustomModels)
+	menu = applyDesktopAliases(mergeModelMenu(menu, c.CustomModels))
 	path, err := cliSettings(s.dir, baseURL, token, menu)
 	if err != nil {
 		return err

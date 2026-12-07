@@ -264,4 +264,39 @@ func TestCustomModelsConsoleAndRouting(t *testing.T) {
 	if _, ok := st.snapshot().findCustomModel("Qwen4-35B-A3B-BF16"); ok {
 		t.Fatal("expected deleted custom model to be removed")
 	}
+
+	// 10. Verify non-Claude model from main key's /v1/models gets Desktop alias, persists, and rewrites with primary key
+	aliasedMenu := applyDesktopAliases([]menuModel{
+		{ID: "claude-opus-5-5", Label: "Opus 5.5"},
+		{ID: "Qwen4-35B-A3B-BF16", Label: "Qwen4-35B-A3B-BF16"},
+	})
+	if aliasedMenu[0].DesktopID != "" {
+		t.Fatalf("native claude model should not be aliased: %+v", aliasedMenu[0])
+	}
+	if !strings.HasPrefix(aliasedMenu[1].DesktopID, "claude-custom-") {
+		t.Fatalf("non-claude main-key model must get claude-custom alias: %+v", aliasedMenu[1])
+	}
+	st.saveDesktopAliases(aliasedMenu)
+
+	mainAliasPayload := []byte(`{"model":"` + aliasedMenu[1].DesktopID + `","max_tokens":16,"messages":[{"role":"user","content":"main key qwen"}]}`)
+	req, _ = http.NewRequest("POST", gw.URL+"/v1/messages", bytes.NewReader(mainAliasPayload))
+	req.Header.Set("Authorization", "Bearer "+clientTok)
+	req.Header.Set("Content-Type", "application/json")
+	res, err = http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res.Body.Close()
+	if len(defaultHits) != 3 || defaultHits[2].Key != "sk-primary-plan-key" || !strings.Contains(string(defaultHits[2].Body), `"model":"Qwen4-35B-A3B-BF16"`) {
+		t.Fatalf("expected main-key alias to rewrite to Qwen4-35B-A3B-BF16 with primary key, got: %+v body=%s", defaultHits, string(defaultHits[len(defaultHits)-1].Body))
+	}
+
+	// Verify alias persists across store reload
+	reloaded, err := loadStore(dir, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if reloaded.desktopAliases()[aliasedMenu[1].DesktopID] != "Qwen4-35B-A3B-BF16" {
+		t.Fatalf("expected desktop alias to persist across reload, got: %+v", reloaded.desktopAliases())
+	}
 }

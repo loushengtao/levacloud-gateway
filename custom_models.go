@@ -8,8 +8,11 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"maps"
 	"net/http"
 	"net/url"
+	"os"
+	"path/filepath"
 	"strings"
 )
 
@@ -103,12 +106,89 @@ func normalizeCustomModel(in customModel, existing *customModel) (customModel, e
 	}, nil
 }
 
+// needsDesktopAlias reports whether Claude Desktop's gateway model validator
+// would reject modelID (it requires "claude"/"anthropic" and rejects other
+// vendor names such as qwen, gemini, deepseek, gpt, glm, kimi, etc.).
+func needsDesktopAlias(modelID string) bool {
+	low := strings.ToLower(strings.TrimSpace(modelID))
+	if low == "" {
+		return false
+	}
+	if !strings.Contains(low, "claude") && !strings.Contains(low, "anthropic") {
+		return true
+	}
+	for _, blocked := range []string{
+		"qwen", "gemini", "gemma", "deepseek", "gpt", "grok", "glm",
+		"kimi", "moonshot", "minimax", "llama", "mistral", "mixtral",
+		"doubao", "openai", "codex", "hunyuan", "yi-", "abab",
+	} {
+		if strings.Contains(low, blocked) {
+			return true
+		}
+	}
+	return false
+}
+
 // desktopModelAlias returns a deterministic Claude-compatible route ID for
-// custom models so Claude Desktop's gateway model validator accepts the entry
-// while displaying the user's labelOverride in the model picker.
+// non-Claude models so Claude Desktop's gateway model validator accepts the
+// entry while displaying the model's labelOverride in the model picker.
 func desktopModelAlias(modelID string) string {
 	sum := sha256.Sum256([]byte(modelID))
 	return "claude-custom-" + hex.EncodeToString(sum[:6])
+}
+
+// applyDesktopAliases assigns Claude-compatible Desktop aliases to every
+// non-Claude model in menu (both main-key catalog models and custom models).
+func applyDesktopAliases(menu []menuModel) []menuModel {
+	if len(menu) == 0 {
+		return menu
+	}
+	out := make([]menuModel, len(menu))
+	copy(out, menu)
+	for i := range out {
+		if out[i].DesktopID == "" && needsDesktopAlias(out[i].ID) {
+			out[i].DesktopID = desktopModelAlias(out[i].ID)
+		}
+	}
+	return out
+}
+
+func (s *store) readDesktopAliases() {
+	data, err := os.ReadFile(filepath.Join(s.dir, "desktop-aliases.json"))
+	if err != nil {
+		return
+	}
+	var m map[string]string
+	if json.Unmarshal(data, &m) == nil && len(m) > 0 {
+		s.aliases = m
+	}
+}
+
+func (s *store) saveDesktopAliases(menu []menuModel) {
+	next := make(map[string]string)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for k, v := range s.aliases {
+		next[k] = v
+	}
+	changed := false
+	for _, m := range menu {
+		if m.DesktopID != "" && m.ID != "" && next[m.DesktopID] != m.ID {
+			next[m.DesktopID] = m.ID
+			changed = true
+		}
+	}
+	if !changed {
+		return
+	}
+	s.aliases = next
+	_ = privateJSON(filepath.Join(s.dir, "desktop-aliases.json"), next)
+}
+
+func (s *store) desktopAliases() map[string]string {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return maps.Clone(s.aliases)
 }
 
 func (c credentials) findCustomModel(modelID string) (customModel, bool) {

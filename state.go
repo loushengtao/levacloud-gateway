@@ -21,6 +21,7 @@ type store struct {
 	dir        string
 	value      credentials
 	prefs      map[string]string
+	aliases    map[string]string
 	generation uint64
 	records    map[string]requestRecord
 }
@@ -72,6 +73,9 @@ func loadStore(dir string, create bool) (*store, error) {
 	}
 	if err == nil {
 		err = s.readPreferences()
+	}
+	if err == nil {
+		s.readDesktopAliases()
 	}
 	return s, err
 }

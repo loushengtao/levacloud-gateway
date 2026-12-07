@@ -97,7 +97,7 @@ func (s *service) handler() http.Handler {
 }
 func (s *service) relay(w http.ResponseWriter, r *http.Request) {
 	s.store.mu.RLock()
-	c, generation := s.store.value.clone(), s.store.generation
+	c, aliases, generation := s.store.value.clone(), maps.Clone(s.store.aliases), s.store.generation
 	s.store.mu.RUnlock()
 	id, ok := identify(r, c.Token)
 	if !ok {
@@ -106,7 +106,7 @@ func (s *service) relay(w http.ResponseWriter, r *http.Request) {
 	}
 	target := s.target
 	apiKey := c.Key
-	if len(c.CustomModels) > 0 && (r.URL.Path == "/v1/messages" || r.URL.Path == "/v1/messages/count_tokens") {
+	if (len(c.CustomModels) > 0 || len(aliases) > 0) && (r.URL.Path == "/v1/messages" || r.URL.Path == "/v1/messages/count_tokens") {
 		if modelID, err := peekRequestModel(r); err == nil && modelID != "" {
 			if cm, matched := c.findCustomModel(modelID); matched {
 				apiKey = cm.Key
@@ -118,6 +118,8 @@ func (s *service) relay(w http.ResponseWriter, r *http.Request) {
 				if modelID != cm.ID {
 					_ = rewriteRequestModel(r, cm.ID)
 				}
+			} else if realID, ok := aliases[modelID]; ok && realID != "" && realID != modelID {
+				_ = rewriteRequestModel(r, realID)
 			}
 		}
 	}
